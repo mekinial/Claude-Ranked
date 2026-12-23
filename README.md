@@ -22,6 +22,8 @@ curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install
 
 Then type `claude`, press Enter, and type `/ranked`.
 
+To update later, paste the same line again, or run `claude plugin update ranked@claude-ranked`. Then restart Claude Code.
+
 To add it by hand instead:
 
 ```
