@@ -1,6 +1,6 @@
 {
   "name": "ranked",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Your Claude Code usage by day, week, month and lifetime, with an opt-in global leaderboard.",
   "author": { "name": "mekinial" },
   "license": "MIT",
