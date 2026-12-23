@@ -22,7 +22,9 @@ curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install
 
 Then type `claude`, press Enter, and type `ranked`.
 
-To update later, paste the same line again, or run `claude plugin update ranked@claude-ranked`. Then restart Claude Code.
+That's all: your numbers and new versions of the plugin then update by themselves. A new version downloads in the background within about ten minutes of your first message, and is used the next time you start Claude Code.
+
+The install line is what turns on automatic updates, which Claude Code leaves off for plugins like this one. Installed before that was added? Paste the line once more. To turn them off, type `/plugin`, then choose **Marketplaces**, **claude-ranked** and **Turn off auto-update**.
 
 To add it by hand instead:
 
@@ -30,6 +32,8 @@ To add it by hand instead:
 claude plugin marketplace add mekinial/Claude-Ranked
 claude plugin install ranked@claude-ranked
 ```
+
+Automatic updates are then off until you turn them on in that same menu. To update by hand, run `claude plugin update ranked@claude-ranked` and restart Claude Code.
 
 The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357. Claude Code warns at install that it can't check what the plugin's hooks do: they add the `/ranked` command and panel, open it when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls.
 
