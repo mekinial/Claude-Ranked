@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { addDays, periodStart, weekStart } from '../hooks/dates'
-import { dollars, tokens } from '../hooks/format'
+import { cost, tokens } from '../hooks/format'
+import { parseRates, US_DOLLARS } from '../hooks/money'
 import {
   cellTokens,
   counter,
@@ -156,5 +157,22 @@ describe('periods', () => {
 test('figures read naturally at every size', async () => {
   expect([0, 999, 1000, 999_949, 999_950, 1_500_000, 2.5e9, 3e12].map(tokens)).toEqual(
     ['0', '999', '1.0K', '999.9K', '1.0M', '1.5M', '2.5B', '3000.0B'])
-  expect([0, 1_234_567, 1_234_000_000].map(dollars)).toEqual(['$0.00', '$1.23', '$1,234'])
+  expect([0, 1_234_567, 1_234_000_000].map(one => cost(one, US_DOLLARS))).toEqual(['$0.00', '$1.23', '$1,234'])
+})
+
+const TABLE = `<Cube time='2026-12-23'><Cube currency='USD' rate='1.25'/><Cube currency='JPY' rate='200'/>
+<Cube currency='GBP' rate='0.8'/><Cube currency='CHF' rate='0.9'/><Cube currency='AUD' rate='1.6'/>
+<Cube currency='CAD' rate='1.5'/><Cube currency='CNY' rate='7'/><Cube currency='HKD' rate='8'/>
+<Cube currency='SGD' rate='1.5'/></Cube>`
+
+test("the bank's rates per euro become rates per dollar", () => {
+  const { date, perUsd } = parseRates(TABLE)!
+  expect(date).toBe('2026-12-23')
+  const shown = (['USD', 'EUR', 'JPY', 'GBP', 'CNY', 'CHF', 'AUD', 'CAD', 'HKD', 'SGD'] as const).map(code =>
+    cost(100_000_000, { code, perUsd: perUsd[code], date }),
+  )
+  expect(shown).toEqual(['$100.00', '€80.00', '¥16,000', '£64.00', 'CN¥560.00', 'CHF 72.00', 'A$128.00', 'C$120.00', 'HK$640.00', 'S$120.00'])
+  // A page that is not the table, or lacks a currency, gives no rates at all.
+  expect(parseRates('<html>')).toBeUndefined()
+  expect(parseRates(TABLE.replace('SGD', 'XXX'))).toBeUndefined()
 })

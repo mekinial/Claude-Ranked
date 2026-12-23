@@ -14,13 +14,16 @@ const reply = (id: string, output: number) =>
   })}\n`
 
 /** A machine with one transcript, `files` holding whatever is on its disk. */
-const machine = (on: any, files: Record<string, string>) => {
-  mock.clock(on, { now: NOW })
+const machine = (on: any, files: Record<string, string>, opened?: unknown[]) => {
+  const clock = mock.clock(on, { now: NOW })
   mock.store(on)
   mock.env(on, { HOME })
   on('command.register', () => ({ value: { command: 'ranked' } }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
-  on('ui.open', () => ({ value: { isPlaced: false, reason: 'headless' } }))
+  on('ui.open', (_: unknown, e: any) => {
+    opened?.push(e)
+    return { value: opened ? { isPlaced: true } : { isPlaced: false, reason: 'headless' } }
+  })
   on('fs.exists', () => ({ value: true }))
   on('fs.list', (_: unknown, e: any) => ({
     value: e.path.endsWith('/projects')
@@ -38,6 +41,7 @@ const machine = (on: any, files: Record<string, string>) => {
     files[e.path] = e.data
     return { value: undefined }
   })
+  return clock
 }
 
 test('/ranked text reports, and a second run reads only what was added', async ($, on) => {
@@ -109,4 +113,51 @@ test('the pane draws and switches period on every surface', async ($, on) => {
     await ui.press({ key: 'period-day' })
     await ui.unmount()
   }
+})
+
+test('"ranked" alone opens the pane and never reaches Claude; other messages do', async ($, on) => {
+  const opened: unknown[] = []
+  const clock = machine(on, { [FILE]: reply('a', 1500) }, opened)
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
+  on('prompt.fill', () => ({ isFilled: true }))
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  const say = (text: string, kind = 'composer') =>
+    $.prompt.submit({ text, wait: false, origin: { kind } } as any) as Promise<any>
+
+  expect((await say(' Ranked ')).drop).toBe('Opening Claude Ranked.')
+  // The box is emptied a moment after the message was stopped.
+  await clock.advance(100)
+  expect(opened.length).toBe(1)
+  for (const text of ['ranked choice voting', 'how am I ranked', '']) expect((await say(text)).text).toBe(text)
+  // A script's own message is not a person asking for the panel.
+  expect((await say('ranked', 'sdk')).text).toBe('ranked')
+  expect(opened.length).toBe(1)
+  // Lets the refresh that the pane started finish inside the test.
+  await $.command.run({ command: 'ranked', args: 'text' } as any)
+})
+
+test('a currency is remembered, needs a rate, and dollars ask nobody', async ($, on) => {
+  machine(on, { [FILE]: reply('a', 1_000_000) })
+  const asked: string[] = []
+  let isDown = true
+  const euro = ['USD', 'JPY', 'GBP', 'CNY', 'CHF', 'AUD', 'CAD', 'HKD'].map(code => `<Cube currency='${code}' rate='1'/>`).join('')
+  on('http.fetch', (_: unknown, e: any) => {
+    const { host } = new URL(e.url)
+    asked.push(host)
+    if (host !== 'www.ecb.europa.eu') return { value: { status: 200, ok: true, headers: {}, text: '[]' } }
+    return { value: { status: isDown ? 503 : 200, ok: !isDown, headers: {}, text: `<Cube time='2026-12-23'>${euro}<Cube currency='SGD' rate='1.3'/>` } }
+  })
+  const run = async (args: string) => (await $.command.run({ command: 'ranked', args } as any)).text
+
+  expect(await run('text')).toMatch(/Today\s+1\.0M tokens\s+\$20\.00/)
+  expect(asked).not.toContain('www.ecb.europa.eu')
+
+  expect(await run('currency sgd')).toMatch(/^Couldn't get exchange rates/)
+  expect(await run('text')).toMatch(/\$20\.00/)
+  isDown = false
+  expect(await run('currency sgd')).toBe('Costs are now in SGD.')
+  isDown = true
+  expect(await run('text')).toMatch(/Today\s+1\.0M tokens\s+S\$26\.00/)
+  expect(await run('currency pounds')).toMatch(/^Choose a currency/)
+  expect(await run('currency USD')).toBe('Costs are now in USD.')
 })

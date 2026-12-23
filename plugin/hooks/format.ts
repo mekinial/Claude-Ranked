@@ -1,5 +1,6 @@
+import { CURRENCIES } from './money'
 import { modelLabel } from './prices'
-import type { Board, BoardRow, Metric, Period, Summary } from '../types'
+import type { Board, BoardRow, Metric, Money, Period, Summary } from '../types'
 
 export const PERIODS: readonly { id: Period; label: string; name: string; hotkey: string }[] = [
   { id: 'day', label: 'Today', name: 'today', hotkey: 'd' },
@@ -23,20 +24,24 @@ export const tokens = (n: number): string => {
   return String(n)
 }
 
-export const dollars = (micros: number): string => {
-  const usd = micros / 1e6
-  if (usd >= 1000) return `$${Math.round(usd).toLocaleString('en-US')}`
-  return `$${usd.toFixed(2)}`
+/** A cost kept in millionths of a US dollar, in the currency chosen. */
+export const cost = (micros: number, { code, perUsd }: Money): string => {
+  const amount = (micros / 1e6) * perUsd
+  const sign = CURRENCIES.find(one => one.code === code)?.sign ?? `${code} `
+  // Yen have no smaller unit in use.
+  if (amount >= 1000 || code === 'JPY') return `${sign}${Math.round(amount).toLocaleString('en-US')}`
+  return `${sign}${amount.toFixed(2)}`
 }
+
+export const costNote = ({ code, date }: Money): string =>
+  'Cost is an estimate at API list prices, not your bill.' +
+  (code === 'USD' ? '' : ` In ${code} at the European Central Bank's rate of ${date}.`)
 
 export const plural = (n: number, word: string): string =>
   `${n} ${word}${n === 1 ? '' : 's'}`
 
-export const score = (row: BoardRow, metric: Metric): string => {
-  if (metric === 'tokens') return tokens(row.tokens)
-  if (metric === 'cost') return dollars(row.costMicros)
-  return `${plural(row.activeDays, 'day')}, streak ${row.streak}`
-}
+export const daysScore = (row: BoardRow): string =>
+  `${plural(row.activeDays, 'day')}, streak ${row.streak}`
 
 export const JOIN_TERMS =
   'Joining publishes your nickname with your totals, active days and streak. ' +
@@ -47,28 +52,33 @@ export const report = (
   stats: Record<Period, Summary>,
   board: Board | null,
   notice: string,
+  money: Money,
 ): string => {
   const lines = ['Your Claude Code usage', '']
   for (const { id, label } of PERIODS) {
     const s = stats[id]
     lines.push(
       `${label.padEnd(9)} ${tokens(s.tokens).padStart(8)} tokens  ` +
-        `${dollars(s.costMicros).padStart(9)}  ${plural(s.activeDays, 'active day')}`,
+        `${cost(s.costMicros, money).padStart(11)}  ${plural(s.activeDays, 'active day')}`,
     )
   }
   const { streak, longestStreak, since, models } = stats.all
   lines.push('', `Streak: ${plural(streak, 'day')} (longest ${longestStreak}). Since ${since}.`)
   if (models[0]) lines.push(`Most used model: ${modelLabel(models[0].model)}`)
-  lines.push('Cost is an estimate at API list prices, not your bill.')
+  lines.push(costNote(money))
 
   if (board) {
     const period = PERIODS.find(one => one.id === board.period)?.name
     const metric = METRICS.find(one => one.id === board.metric)?.label.toLowerCase()
     lines.push('', `Leaderboard, ${period}, by ${metric} (${plural(board.players, 'player')})`)
     for (const row of board.rows) {
+      const figures =
+        board.metric === 'days'
+          ? daysScore(row)
+          : `${tokens(row.tokens).padStart(8)}  ${cost(row.costMicros, money).padStart(11)}`
       lines.push(
         `${String(row.rank).padStart(4)}  ${row.handle.padEnd(20)} ` +
-          `${score(row, board.metric)}${row.isMe ? '  <- you' : ''}`,
+          `${figures}${row.isMe ? '  <- you' : ''}`,
       )
     }
     if (board.rows.length === 0) lines.push('Nobody yet.')
