@@ -24,8 +24,26 @@ turn_on_updates() {
   fi
 }
 
+# Adds a "ranked" command that opens the panel in a folder of its own: Claude Code asks whether
+# to trust the home folder every time, and any other folder once.
+add_command() {
+  local file="$HOME/.local/bin/ranked"
+  [[ ":$1:" == *":$HOME/.local/bin:"* ]] || return 1
+  if [ -e "$file" ]; then
+    grep -q 'Claude Ranked' "$file" || return 1
+  elif command -v ranked >/dev/null; then
+    return 1
+  fi
+  mkdir -p "$HOME/.local/bin" && cat >"$file" <<'COMMAND' && chmod +x "$file"
+#!/bin/sh
+# Opens Claude Ranked in Claude Code. Delete this file to remove the command.
+mkdir -p "$HOME/claude-ranked" && cd "$HOME/claude-ranked" && exec claude "/ranked"
+COMMAND
+}
+
 # Piped into bash, this script is stdin: commands get /dev/null and questions the terminal.
 main() {
+  local path="$PATH"
   export PATH="$PATH:$HOME/.local/bin"
 
   # On a Mac without the developer tools, "git" is only a stub that offers them.
@@ -79,7 +97,13 @@ main() {
   fi
 
   echo
-  echo 'Done. To see your stats and rank, type "claude", press Enter, then type "ranked".'
+  if add_command "$path"; then
+    echo 'Done. To see your stats and rank, type "ranked" here, or in Claude Code.'
+    echo 'The first time, Claude Code asks whether to trust its new "claude-ranked" folder.'
+  else
+    echo 'Done. To see your stats and rank, type "ranked" in Claude Code.'
+    echo 'Start Claude Code in a project folder: in your home folder it asks for trust every time.'
+  fi
 }
 
 main

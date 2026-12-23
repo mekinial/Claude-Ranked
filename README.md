@@ -20,7 +20,9 @@ irm https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.ps1 | 
 curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.sh | bash
 ```
 
-Then type `claude`, press Enter, and type `ranked`.
+Then type `ranked` in the same window, or in Claude Code.
+
+In the terminal, `ranked` opens Claude Code with the panel showing, in a `claude-ranked` folder it makes in your home folder. Claude Code asks once whether to trust that folder. (Started in the home folder itself, it asks every time.) To remove the command, delete `ranked` (`ranked.cmd` on Windows) from `.local/bin` in your home folder.
 
 That's all: your numbers and new versions of the plugin then update by themselves. A new version downloads in the background within about ten minutes of your first message, and is used the next time you start Claude Code.
 
