@@ -66,7 +66,10 @@ function Install-ClaudeRanked {
 
   # Away from any project, whose own settings would load.
   Push-Location $HOME
+  # Claude Code writes UTF-8, which Windows PowerShell reads as an older encoding unless told.
+  $encoding = [Console]::OutputEncoding
   try {
+    try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
     Write-Host 'Installing the plugin...'
     claude plugin marketplace add mekinial/Claude-Ranked | Out-Host
     if ($LASTEXITCODE -eq 0) { claude plugin install ranked@claude-ranked | Out-Host }
@@ -94,6 +97,7 @@ function Install-ClaudeRanked {
       if ($answer -match 'on the leaderboard as') { break }
     }
   } finally {
+    try { [Console]::OutputEncoding = $encoding } catch { }
     Pop-Location
   }
 
