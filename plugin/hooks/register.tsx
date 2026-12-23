@@ -8,11 +8,14 @@ import { summarize } from './ledger'
 import { chooseMoney, chosenMoney, CURRENCIES, currencyOf, US_DOLLARS } from './money'
 import { modelLabel } from './prices'
 import { scan } from './scan'
-import type { Board, Currency, Period, Summary, View } from '../types'
+import type { Board, BoardRow, Currency, Period, Summary, View } from '../types'
 
 const PANE = 'ranked'
 // Above the prompt a pane gets a third of the window unless it asks for more.
 const PANE_ROWS = 24
+const MEDALS = ['🥇', '🥈', '🥉']
+const MODEL_COLORS = ['claude', 'suggestion', 'success', 'warning', 'merged']
+
 const view = atom({ plugin: 'ranked', key: 'view' } as const, { period: 'day', metric: 'tokens' } as View, { shape: 'view-1' })
 const stats = atom({ plugin: 'ranked', key: 'stats' } as const, null as Record<Period, Summary> | null, { shape: 'stats-1' })
 const board = atom({ plugin: 'ranked', key: 'board' } as const, null as Board | null, { shape: 'board-1' })
@@ -265,17 +268,47 @@ export const register: Register = on => {
     if (!all) return <Text dimColor>{said || 'Reading your usage…'}</Text>
 
     const mine = all[period]
-    const bars =
-      period === 'day'
-        ? mine.models.slice(0, 5).map(one => ({ label: modelLabel(one.model), tokens: one.tokens }))
-        : mine.bars
-    const most = Math.max(1, ...bars.map(bar => bar.tokens))
-    const labelWidth = Math.max(4, ...bars.map(bar => bar.label.length)) + 1
     const isCurrent = ranking?.period === period && ranking.metric === metric
+    const rows = isConnected() && ranking && isCurrent ? ranking.rows : undefined
+    const place = rows?.find(row => row.isMe)
+    const width = e.props.bodyColumns
+    const isWide = width >= 72
+
+    const tiles = [
+      { label: 'TOKENS', value: tokens(mine.tokens), color: 'claude' },
+      { label: 'COST', value: cost(mine.costMicros, shown), color: 'success' },
+      { label: 'STREAK', value: `${plural(mine.streak, 'day')}${mine.streak >= 7 ? ' 🔥' : ''}`, color: 'warning' },
+      { label: 'RANK', value: place ? `#${place.rank} of ${ranking?.players}` : me && !rows && !said ? '…' : '–', color: 'suggestion' },
+    ]
+
+    // The terminal draws a bar as a line of its own; other surfaces draw a thin box.
+    const bar = (part: number, color: string, columns: number) => {
+      if (!isTerminal) {
+        return (
+          <Box flexGrow={1} height={0.3} backgroundColor="promptBorder">
+            <Box width={`${part === 0 ? 0 : Math.max(1, Math.round(part * 100))}%`} height={0.3} backgroundColor={color} />
+          </Box>
+        )
+      }
+      const full = part === 0 ? 0 : Math.max(1, Math.round(part * columns))
+      return <Text color={color}>{'━'.repeat(full)}<Text color="subtle">{'─'.repeat(Math.max(0, columns - full))}</Text></Text>
+    }
+
+    const chart =
+      period === 'day'
+        ? mine.models.slice(0, 5).map((one, k) => ({ label: modelLabel(one.model), tokens: one.tokens, color: MODEL_COLORS[k]! }))
+        : mine.bars.map(one => ({ ...one, color: 'claude' }))
+    const most = Math.max(1, ...chart.map(one => one.tokens))
+    const labelWidth = Math.max(4, ...chart.map(one => one.label.length)) + 2
+    const amount = (row: BoardRow) =>
+      metric === 'tokens' ? row.tokens : metric === 'cost' ? row.costMicros : row.activeDays
+    const best = Math.max(1, ...(rows ?? []).map(amount))
+    const nameWidth = Math.min(28, Math.max(12, ...(rows ?? []).map(row => row.handle.length + (row.isMe ? 6 : 0))) + 2)
+    const scoreWidth = metric === 'days' ? 22 : 20
 
     return (
       <Box flexDirection="column" gap={1}>
-        <Box gap={1} flexWrap="wrap">
+        <Box columnGap={1} flexWrap="wrap">
           {PERIODS.map(one => (
             <Button
               key={`period-${one.id}`}
@@ -295,12 +328,16 @@ export const register: Register = on => {
         </Box>
 
         <Box flexDirection="column">
-          <Text bold size="title">{tokens(mine.tokens)} tokens</Text>
-          <Text>
-            {cost(mine.costMicros, shown)} estimated · {plural(mine.activeDays, 'active day')} · {mine.streak}-day streak
-          </Text>
+          <Box flexWrap="wrap">
+            {tiles.map(tile => (
+              <Box flexDirection="column" width={Math.floor(width / (isWide ? 4 : 2))}>
+                <Text dimColor size="caption">{tile.label}</Text>
+                <Text bold size="title" color={tile.color}>{tile.value}</Text>
+              </Box>
+            ))}
+          </Box>
           <Text dimColor>
-            Input {tokens(mine.input)} · Output {tokens(mine.output)} · Cache read {tokens(mine.cacheRead)} · Cache write {tokens(mine.cacheWrite)}
+            {plural(mine.activeDays, 'active day')} · input {tokens(mine.input)} · output {tokens(mine.output)} · cache read {tokens(mine.cacheRead)} · cache write {tokens(mine.cacheWrite)}
           </Text>
           {period === 'all' && (
             <Text dimColor>Since {mine.since} · longest streak {plural(mine.longestStreak, 'day')}</Text>
@@ -308,43 +345,38 @@ export const register: Register = on => {
         </Box>
 
         <Box flexDirection="column">
-          <Text bold size="heading">Leaderboard</Text>
-          {!isConnected() && <Text dimColor>The global leaderboard is not open yet.</Text>}
-          {isConnected() && (
-            <Box gap={1} flexWrap="wrap">
-              {METRICS.map(one => (
-                <Button
-                  key={`metric-${one.id}`}
-                  label={one.label}
-                  hotkey={one.hotkey}
-                  variant={one.id === metric ? 'primary' : 'secondary'}
-                  onPress={() => show($, { metric: one.id })}
-                />
-              ))}
-            </Box>
-          )}
-        </Box>
-
-        {isConnected() && !isCurrent && !said && <Text dimColor>Loading…</Text>}
-        {isConnected() && ranking && isCurrent && (
-          <Box flexDirection="column">
-            {ranking.rows.length === 0 && <Text dimColor>Nobody has used Claude Code in this period yet.</Text>}
-            {ranking.rows.map(row => (
-              <Box>
-                <Box width={6} flexShrink={0}><Text tabular dimColor={!row.isMe}>{row.rank}</Text></Box>
-                <Box flexGrow={1}><Text wrap="truncate-end" bold={row.isMe} color={row.isMe ? 'claude' : undefined}>{row.handle}{row.isMe ? ' (you)' : ''}</Text></Box>
-                {metric === 'days' && <Box flexShrink={0}><Text tabular bold={row.isMe}>{daysScore(row)}</Text></Box>}
-                {metric !== 'days' && (
-                  <Box flexShrink={0}>
-                    <Box width={8} justifyContent="flex-end"><Text tabular bold={metric === 'tokens'}>{tokens(row.tokens)}</Text></Box>
-                    <Box width={12} justifyContent="flex-end"><Text tabular bold={metric === 'cost'}>{cost(row.costMicros, shown)}</Text></Box>
-                  </Box>
-                )}
-              </Box>
+          <Box columnGap={1} flexWrap="wrap">
+            <Text bold size="heading">🏆 Leaderboard</Text>
+            {isConnected() && METRICS.map(one => (
+              <Button
+                key={`metric-${one.id}`}
+                label={one.label}
+                hotkey={one.hotkey}
+                variant={one.id === metric ? 'primary' : 'secondary'}
+                onPress={() => show($, { metric: one.id })}
+              />
             ))}
-            {ranking.players > 0 && <Text dimColor>{plural(ranking.players, 'player')}</Text>}
           </Box>
-        )}
+          {!isConnected() && <Text dimColor>The global leaderboard is not open yet.</Text>}
+          {isConnected() && !rows && !said && <Text dimColor>Loading…</Text>}
+          {rows?.length === 0 && <Text dimColor>Nobody has used Claude Code in this period yet.</Text>}
+          {rows?.map(row => (
+            <Box backgroundColor={row.isMe ? 'userMessageBackground' : undefined}>
+              <Box width={4} flexShrink={0}><Text tabular dimColor>{MEDALS[row.rank - 1] ?? row.rank}</Text></Box>
+              <Box width={isWide ? nameWidth : undefined} flexGrow={isWide ? 0 : 1}>
+                <Text wrap="truncate-end" bold={row.isMe} color={row.isMe ? 'claude' : undefined}>{row.handle}{row.isMe ? ' (you)' : ''}</Text>
+              </Box>
+              {isWide && <Box flexGrow={1} alignItems="center">{bar(amount(row) / best, row.isMe ? 'claude' : 'inactive', width - 4 - nameWidth - scoreWidth)}</Box>}
+              {metric === 'days' && <Box width={isWide ? scoreWidth : undefined} flexShrink={0} justifyContent="flex-end"><Text tabular bold={row.isMe}>{daysScore(row)}</Text></Box>}
+              {metric !== 'days' && (
+                <Box width={scoreWidth} flexShrink={0}>
+                  <Box width={8} justifyContent="flex-end"><Text tabular bold={metric === 'tokens'} dimColor={metric !== 'tokens'}>{tokens(row.tokens)}</Text></Box>
+                  <Box width={12} justifyContent="flex-end"><Text tabular bold={metric === 'cost'} dimColor={metric !== 'cost'}>{cost(row.costMicros, shown)}</Text></Box>
+                </Box>
+              )}
+            </Box>
+          ))}
+        </Box>
 
         {isConnected() && !me && (
           <Box flexDirection="column">
@@ -360,17 +392,12 @@ export const register: Register = on => {
         )}
         {mine.tokens > 0 && (
           <Box flexDirection="column" gap={isTerminal ? 0 : 0.5}>
-            {bars.map(bar => (
+            <Text bold size="heading">{period === 'day' ? 'By model' : 'Over time'}</Text>
+            {chart.map(one => (
               <Box alignItems="center">
-                <Box width={labelWidth} flexShrink={0}><Text dimColor>{bar.label}</Text></Box>
-                <Box flexGrow={1} height={isTerminal ? 1 : 0.3} backgroundColor={isTerminal ? 'userMessageBackground' : 'promptBorder'}>
-                  <Box
-                    width={`${bar.tokens === 0 ? 0 : Math.max(1, Math.round((bar.tokens / most) * 100))}%`}
-                    height={isTerminal ? 1 : 0.3}
-                    backgroundColor="claude"
-                  />
-                </Box>
-                <Box width={8} flexShrink={0} justifyContent="flex-end"><Text tabular>{tokens(bar.tokens)}</Text></Box>
+                <Box width={labelWidth} flexShrink={0}><Text dimColor>{one.label}</Text></Box>
+                <Box flexGrow={1} alignItems="center">{bar(one.tokens / most, one.color, width - labelWidth - 8)}</Box>
+                <Box width={8} flexShrink={0} justifyContent="flex-end"><Text tabular>{tokens(one.tokens)}</Text></Box>
               </Box>
             ))}
           </Box>

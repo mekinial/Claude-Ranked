@@ -107,7 +107,7 @@ test('the pane draws and switches period on every surface', async ($, on) => {
       requestId: 'ranked',
       props: { title: 'Claude Ranked', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     } as any)
-    expect((await ui.find({ type: 'Text', text: /tokens$/ }))?.text).toBe('1.5K tokens')
+    expect(await ui.find({ type: 'Text', text: /^1\.5K$/ })).toBeDefined()
     await ui.press({ key: 'period-all' })
     expect(await ui.find({ type: 'Text', text: /^Since 2026-12-23/ })).toBeDefined()
     await ui.press({ key: 'period-day' })
