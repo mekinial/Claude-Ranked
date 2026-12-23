@@ -11,6 +11,31 @@ function Install-ClaudeRanked {
   }
   function Test-Command($name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
+  # Saves what "Turn on auto-update" under /plugin > Marketplaces saves, unless it was already chosen there.
+  function Enable-Updates {
+    $root = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+    $file = Join-Path (Join-Path $root 'plugins') 'known_marketplaces.json'
+    $isOn = $false
+    try {
+      $text = [IO.File]::ReadAllText($file)
+      $entry = ($text | ConvertFrom-Json).'claude-ranked'
+      if ($entry.PSObject.Properties['autoUpdate']) {
+        $isOn = $entry.autoUpdate
+      } else {
+        $new = ([regex]'"claude-ranked"\s*:\s*\{').Replace($text, '"claude-ranked": { "autoUpdate": true,', 1)
+        if (($new | ConvertFrom-Json).'claude-ranked'.autoUpdate) {
+          [IO.File]::WriteAllText($file, $new)
+          $isOn = $true
+        }
+      }
+    } catch { }
+    if ($isOn) {
+      Write-Host 'New versions will install by themselves. To change that: /plugin > Marketplaces > claude-ranked.'
+    } else {
+      Write-Host 'Automatic updates are off. To turn them on: /plugin > Marketplaces > claude-ranked.'
+    }
+  }
+
   Update-SessionPath
 
   if (-not (Test-Command git)) {
@@ -52,6 +77,7 @@ function Install-ClaudeRanked {
 
     # Installing leaves a copy that is already there on its old version.
     claude plugin update ranked@claude-ranked | Out-Host
+    Enable-Updates
 
     Write-Host ''
     Write-Host 'Join the public leaderboard? It shows your nickname, totals, active days and streak.'
@@ -72,7 +98,7 @@ function Install-ClaudeRanked {
   }
 
   Write-Host ''
-  Write-Host 'Done. To see your stats and rank, type "claude", press Enter, then type "/ranked".'
+  Write-Host 'Done. To see your stats and rank, type "claude", press Enter, then type "ranked".'
 }
 
 Install-ClaudeRanked
