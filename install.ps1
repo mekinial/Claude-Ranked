@@ -36,6 +36,35 @@ function Install-ClaudeRanked {
     }
   }
 
+  # Adds a "ranked" command that opens the panel in a folder of its own: Claude Code asks whether
+  # to trust the user folder every time, and any other folder once.
+  function Add-RankedCommand {
+    $file = Join-Path $bin 'ranked.cmd'
+    try {
+      if (Test-Path $file) {
+        if (-not (Select-String -Path $file -Pattern 'Claude Ranked' -Quiet)) { return $false }
+      } elseif (Test-Command ranked) {
+        return $false
+      }
+      $lines = '@echo off',
+        'rem Opens Claude Ranked in Claude Code. Delete this file to remove the command.',
+        'setlocal',
+        'if not exist "%USERPROFILE%\claude-ranked" mkdir "%USERPROFILE%\claude-ranked"',
+        'cd /d "%USERPROFILE%\claude-ranked" && call claude "/ranked"'
+      New-Item -ItemType Directory -Force $bin -ErrorAction Stop | Out-Null
+      [IO.File]::WriteAllText($file, ($lines -join "`r`n") + "`r`n")
+      Add-BinToPath
+      return $true
+    } catch { return $false }
+  }
+  # So that commands in it also work in windows opened later.
+  function Add-BinToPath {
+    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if (($user -split ';') -notcontains $bin) {
+      [Environment]::SetEnvironmentVariable('Path', ((@($user, $bin) | Where-Object { $_ }) -join ';'), 'User')
+    }
+  }
+
   Update-SessionPath
 
   if (-not (Test-Command git)) {
@@ -57,16 +86,15 @@ function Install-ClaudeRanked {
       Write-Host 'Claude Code did not install. See https://code.claude.com/docs/en/setup, then run this again.'
       return
     }
-    # So that "claude" also works in windows opened later.
-    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if (($user -split ';') -notcontains $bin) {
-      [Environment]::SetEnvironmentVariable('Path', ((@($user, $bin) | Where-Object { $_ }) -join ';'), 'User')
-    }
+    Add-BinToPath
   }
 
   # Away from any project, whose own settings would load.
   Push-Location $HOME
+  # Claude Code writes UTF-8, which Windows PowerShell reads as an older encoding unless told.
+  $encoding = [Console]::OutputEncoding
   try {
+    try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
     Write-Host 'Installing the plugin...'
     claude plugin marketplace add mekinial/Claude-Ranked | Out-Host
     if ($LASTEXITCODE -eq 0) { claude plugin install ranked@claude-ranked | Out-Host }
@@ -94,11 +122,18 @@ function Install-ClaudeRanked {
       if ($answer -match 'on the leaderboard as') { break }
     }
   } finally {
+    try { [Console]::OutputEncoding = $encoding } catch { }
     Pop-Location
   }
 
   Write-Host ''
-  Write-Host 'Done. To see your stats and rank, type "claude", press Enter, then type "ranked".'
+  if (Add-RankedCommand) {
+    Write-Host 'Done. To see your stats and rank, type "ranked" here, or in Claude Code.'
+    Write-Host 'The first time, Claude Code asks whether to trust its new "claude-ranked" folder.'
+  } else {
+    Write-Host 'Done. To see your stats and rank, type "ranked" in Claude Code.'
+    Write-Host 'Start Claude Code in a project folder: in your user folder it asks for trust every time.'
+  }
 }
 
 Install-ClaudeRanked
