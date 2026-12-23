@@ -1,4 +1,3 @@
-/// <reference lib="esnext" />
 import type { EngineInterface } from 'claude-code'
 
 import { dayOf } from './dates'
@@ -15,6 +14,11 @@ import type { Ledger } from '../types'
 const CHUNK = 4 * 1024 * 1024
 const NEWLINE = 10
 const MAX_DEPTH = 6
+
+// Newer than the library types the plugin is checked against.
+const { fromBase64 } = Uint8Array as unknown as {
+  fromBase64: (text: string) => Uint8Array
+}
 
 export async function configDir($: EngineInterface): Promise<string> {
   const own = await $.env.get('CLAUDE_CONFIG_DIR')
@@ -57,7 +61,7 @@ async function readNew(
   let offset = from
   while (offset < size) {
     const { base64 } = await $.fs.read(path, { as: 'bytes', offset, length: CHUNK })
-    const bytes = Uint8Array.fromBase64(base64)
+    const bytes = fromBase64.call(Uint8Array, base64)
     if (bytes.length === 0) break
     const end = bytes.lastIndexOf(NEWLINE) + 1
     if (end === 0) {
