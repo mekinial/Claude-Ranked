@@ -35,6 +35,8 @@ main() {
     echo 'The plugin did not install. Run "claude update", then run this again.'
     return 1
   fi
+  # Installing leaves a copy that is already there on its old version.
+  claude plugin update ranked@claude-ranked </dev/null
 
   echo
   if { exec 3</dev/tty; } 2>/dev/null; then

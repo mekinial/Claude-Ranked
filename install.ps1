@@ -50,6 +50,9 @@ function Install-ClaudeRanked {
       return
     }
 
+    # Installing leaves a copy that is already there on its old version.
+    claude plugin update ranked@claude-ranked | Out-Host
+
     Write-Host ''
     Write-Host 'Join the public leaderboard? It shows your nickname, totals, active days and streak.'
     Write-Host 'Token counts and estimated cost per day are sent, never prompts, code, or file or project names.'
