@@ -6,13 +6,30 @@ Unofficial: not made or endorsed by Anthropic.
 
 ## Install
 
-In a Claude Code terminal session:
+Paste one line, then pick a nickname. If Claude Code is missing, this installs it too (and Git, on Windows).
+
+**Windows** (PowerShell):
 
 ```
-/plugin install ranked --marketplace mekinial/Claude-Ranked
+irm https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.ps1 | iex
 ```
 
-Answer `y` to add the marketplace, then pick a scope. The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357.
+**macOS or Linux** (Terminal):
+
+```
+curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.sh | bash
+```
+
+Then type `claude`, press Enter, and type `/ranked`.
+
+To add it by hand instead:
+
+```
+claude plugin marketplace add mekinial/Claude-Ranked
+claude plugin install ranked@claude-ranked
+```
+
+The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357. Claude Code warns at install that it can't check what the plugin's hooks do: they add the `/ranked` command and panel, and update your numbers when a session starts and after each reply. They don't touch tool calls.
 
 ## Use
 
@@ -61,3 +78,7 @@ claude --plugin-dir plugin
 ```
 
 `supabase/tests/leaderboard.sql` checks the database. Run it with `psql` on a scratch Postgres that has empty `anon` and `authenticated` roles and the migration applied, never on the live project.
+
+## License
+
+[MIT](LICENSE)

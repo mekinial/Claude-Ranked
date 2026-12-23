@@ -1,5 +1,6 @@
 {
   "name": "claude-ranked",
+  "description": "Claude Code usage stats with an opt-in global leaderboard.",
   "owner": { "name": "mekinial" },
   "plugins": [
     {
