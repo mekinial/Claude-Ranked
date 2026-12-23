@@ -4,8 +4,6 @@ A Claude Code plugin that shows how much you use Claude Code (today, this week, 
 
 Unofficial: not made or endorsed by Anthropic.
 
-> **Status:** personal stats work. The global leaderboard is built and tested but not open yet: it needs its database (see [Opening the leaderboard](#opening-the-leaderboard)).
-
 ## Install
 
 In a Claude Code terminal session:
@@ -29,6 +27,8 @@ Answer `y` to add the marketplace, then pick a scope. The plugin uses Claude Cod
 
 The leaderboard sorts by tokens, estimated cost, or active days (ties go to the longer streak).
 
+Once you join, your entry updates by itself: when you start a Claude Code session, and at most every 5 minutes while you work. The plugin reads log files and never calls Claude, so its updates use none of your plan.
+
 ## What the numbers mean
 
 - **Only Claude Code on this computer** is counted. Chats on claude.ai are not in its logs.
@@ -46,12 +46,9 @@ The leaderboard sorts by tokens, estimated cost, or active days (ties go to the 
 
 Usage is reported by each person's own computer, so the leaderboard can't prove a number is real. The database refuses impossible values, and an entry can be hidden by hand.
 
-## Opening the leaderboard
+## The leaderboard's database
 
-The leaderboard is one Supabase project:
-
-1. Run [`supabase/migrations`](supabase/migrations) on it.
-2. Put its URL and publishable key in [`plugin/hooks/backend.ts`](plugin/hooks/backend.ts). That key is meant to be public: it can only call the leaderboard's four functions, never the tables.
+It is one Supabase project, set up by [`supabase/migrations`](supabase/migrations). Its URL and publishable key are in [`plugin/hooks/backend.ts`](plugin/hooks/backend.ts). That key is meant to be public: it can only call the leaderboard's four functions, never the tables. To run a separate leaderboard, apply the migrations to your own project and change those two values.
 
 To hide an entry, set `is_hidden` to `true` on its row in `players`.
 
