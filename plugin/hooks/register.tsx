@@ -10,6 +10,8 @@ import { scan } from './scan'
 import type { Board, Period, Summary, View } from '../types'
 
 const PANE = 'ranked'
+// Above the prompt a pane gets a third of the window unless it asks for more.
+const PANE_ROWS = 24
 const view = atom({ plugin: 'ranked', key: 'view' } as const, { period: 'day', metric: 'tokens' } as View, { shape: 'view-1' })
 const stats = atom({ plugin: 'ranked', key: 'stats' } as const, null as Record<Period, Summary> | null, { shape: 'stats-1' })
 const board = atom({ plugin: 'ranked', key: 'board' } as const, null as Board | null, { shape: 'board-1' })
@@ -111,6 +113,23 @@ async function show($: EngineInterface, change: Partial<View>) {
   }
 }
 
+/** Opens the pane, or says that this session has nowhere to draw it. */
+async function openPane($: EngineInterface): Promise<boolean> {
+  hasViewer = true
+  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Claude Ranked', rows: PANE_ROWS })
+  // One started in the background may have skipped the leaderboard.
+  if (isPlaced) void (running ?? Promise.resolve()).then(() => refresh($))
+  return isPlaced
+}
+
+/** Everything as text, for a session that draws no pane. */
+async function asText($: EngineInterface): Promise<string> {
+  await refresh($)
+  const figures = await read($, stats)
+  const said = await read($, notice)
+  return figures ? report(figures, await read($, board), said) : said
+}
+
 const BACKGROUND_EVERY = 5 * 60_000
 // Set by an interactive start: a scripted `claude -p` run does nothing unasked.
 let lastBackground: number | undefined
@@ -146,15 +165,9 @@ export const register: Register = on => {
     const value = rest.join(' ')
     hasViewer = true
     switch (verb) {
-      case '': {
-        const { isPlaced } = await $.ui.open({ id: PANE, title: 'Claude Ranked' })
-        if (isPlaced) {
-          // One started in the background may have skipped the leaderboard.
-          void (running ?? Promise.resolve()).then(() => refresh($))
-          return { text: 'Opened Claude Ranked.' }
-        }
+      case '':
+        if (await openPane($)) return { text: 'Opened Claude Ranked.' }
         break
-      }
       case 'text':
         break
       case 'join':
@@ -189,10 +202,18 @@ export const register: Register = on => {
       default:
         return { text: USAGE }
     }
-    await refresh($)
-    const figures = await read($, stats)
-    const said = await read($, notice)
-    return { text: figures ? report(figures, await read($, board), said) : said }
+    return { text: await asText($) }
+  })
+
+  // "ranked" without the slash, as the whole message, is meant for the plugin.
+  // It stops here, so Claude never answers it.
+  on('prompt.submit', async ($, e, next) => {
+    const isTyped = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
+    if (!isTyped || e.command || e.attachments?.length || e.text.trim().toLowerCase() !== 'ranked') return next(e)
+    const text = (await openPane($)) ? 'Opened Claude Ranked.' : await asText($)
+    // A stopped message goes back in the typing box: take it out again.
+    void $.clock.sleep(50).then(() => $.prompt.fill({ text: '', mode: 'replace' })).catch(() => {})
+    return { drop: text }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -242,24 +263,6 @@ export const register: Register = on => {
           )}
         </Box>
 
-        {mine.tokens > 0 && (
-          <Box flexDirection="column" gap={isTerminal ? 0 : 0.5}>
-            {bars.map(bar => (
-              <Box alignItems="center">
-                <Box width={labelWidth} flexShrink={0}><Text dimColor>{bar.label}</Text></Box>
-                <Box flexGrow={1} height={isTerminal ? 1 : 0.3} backgroundColor={isTerminal ? 'userMessageBackground' : 'promptBorder'}>
-                  <Box
-                    width={`${bar.tokens === 0 ? 0 : Math.max(1, Math.round((bar.tokens / most) * 100))}%`}
-                    height={isTerminal ? 1 : 0.3}
-                    backgroundColor="claude"
-                  />
-                </Box>
-                <Box width={8} flexShrink={0} justifyContent="flex-end"><Text tabular>{tokens(bar.tokens)}</Text></Box>
-              </Box>
-            ))}
-          </Box>
-        )}
-
         <Box flexDirection="column">
           <Text bold size="heading">Leaderboard</Text>
           {!isConnected() && <Text dimColor>The global leaderboard is not open yet.</Text>}
@@ -305,6 +308,24 @@ export const register: Register = on => {
             <Text dimColor>{JOIN_TERMS}</Text>
           </Box>
         )}
+        {mine.tokens > 0 && (
+          <Box flexDirection="column" gap={isTerminal ? 0 : 0.5}>
+            {bars.map(bar => (
+              <Box alignItems="center">
+                <Box width={labelWidth} flexShrink={0}><Text dimColor>{bar.label}</Text></Box>
+                <Box flexGrow={1} height={isTerminal ? 1 : 0.3} backgroundColor={isTerminal ? 'userMessageBackground' : 'promptBorder'}>
+                  <Box
+                    width={`${bar.tokens === 0 ? 0 : Math.max(1, Math.round((bar.tokens / most) * 100))}%`}
+                    height={isTerminal ? 1 : 0.3}
+                    backgroundColor="claude"
+                  />
+                </Box>
+                <Box width={8} flexShrink={0} justifyContent="flex-end"><Text tabular>{tokens(bar.tokens)}</Text></Box>
+              </Box>
+            ))}
+          </Box>
+        )}
+
         {said !== '' && <Text color="warning">{said}</Text>}
         <Text dimColor>Cost is an estimate at API list prices, not your bill.</Text>
       </Box>

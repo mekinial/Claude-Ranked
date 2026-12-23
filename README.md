@@ -20,7 +20,7 @@ irm https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.ps1 | 
 curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.sh | bash
 ```
 
-Then type `claude`, press Enter, and type `/ranked`.
+Then type `claude`, press Enter, and type `ranked`.
 
 To update later, paste the same line again, or run `claude plugin update ranked@claude-ranked`. Then restart Claude Code.
 
@@ -31,13 +31,13 @@ claude plugin marketplace add mekinial/Claude-Ranked
 claude plugin install ranked@claude-ranked
 ```
 
-The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357. Claude Code warns at install that it can't check what the plugin's hooks do: they add the `/ranked` command and panel, and update your numbers when a session starts and after each reply. They don't touch tool calls.
+The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357. Claude Code warns at install that it can't check what the plugin's hooks do: they add the `/ranked` command and panel, open it when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls.
 
 ## Use
 
 | Command | What it does |
 | --- | --- |
-| `/ranked` | Opens the panel: your stats and the leaderboard |
+| `/ranked`, or just `ranked` | Opens the panel: your stats and the leaderboard |
 | `/ranked text` | Prints them instead |
 | `/ranked join <nickname>` | Joins the leaderboard |
 | `/ranked leave` | Leaves it and deletes your entry |
@@ -60,6 +60,7 @@ Once you join, your entry updates by itself: when you start a Claude Code sessio
 
 - Your stats are worked out on your computer. Until you join, no usage is sent anywhere.
 - Opening the panel downloads the leaderboard without sending anything about you, beyond the IP address any web request shows.
+- To open on the word `ranked`, the plugin compares each message you send with that one word, on your computer. It never stores or sends your messages.
 - Joining sends your nickname, a random computer id and, for each day, token counts and estimated cost. Your nickname, totals, active days and streak are public. Prompts, code, and file, project and model names are never sent.
 - `/ranked leave` deletes all of it.
 

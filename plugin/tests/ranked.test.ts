@@ -14,13 +14,16 @@ const reply = (id: string, output: number) =>
   })}\n`
 
 /** A machine with one transcript, `files` holding whatever is on its disk. */
-const machine = (on: any, files: Record<string, string>) => {
+const machine = (on: any, files: Record<string, string>, opened?: unknown[]) => {
   mock.clock(on, { now: NOW })
   mock.store(on)
   mock.env(on, { HOME })
   on('command.register', () => ({ value: { command: 'ranked' } }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
-  on('ui.open', () => ({ value: { isPlaced: false, reason: 'headless' } }))
+  on('ui.open', (_: unknown, e: any) => {
+    opened?.push(e)
+    return { value: opened ? { isPlaced: true } : { isPlaced: false, reason: 'headless' } }
+  })
   on('fs.exists', () => ({ value: true }))
   on('fs.list', (_: unknown, e: any) => ({
     value: e.path.endsWith('/projects')
@@ -109,4 +112,23 @@ test('the pane draws and switches period on every surface', async ($, on) => {
     await ui.press({ key: 'period-day' })
     await ui.unmount()
   }
+})
+
+test('"ranked" alone opens the pane and never reaches Claude; other messages do', async ($, on) => {
+  const opened: unknown[] = []
+  machine(on, { [FILE]: reply('a', 1500) }, opened)
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
+  on('prompt.fill', () => ({ isFilled: true }))
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  const say = (text: string, kind = 'composer') =>
+    $.prompt.submit({ text, wait: false, origin: { kind } } as any) as Promise<any>
+
+  expect((await say(' Ranked ')).drop).toBe('Opened Claude Ranked.')
+  expect(opened.length).toBe(1)
+  for (const text of ['ranked choice voting', 'how am I ranked', '']) expect((await say(text)).text).toBe(text)
+  // A script's own message is not a person asking for the panel.
+  expect((await say('ranked', 'sdk')).text).toBe('ranked')
+  expect(opened.length).toBe(1)
+  // Lets the refresh that the pane started finish inside the test.
+  await $.command.run({ command: 'ranked', args: 'text' } as any)
 })
