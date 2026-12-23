@@ -2,42 +2,47 @@
 
 A Claude Code plugin that shows how much you use Claude Code (today, this week, this month and lifetime) and, if you choose to join, how you rank against everyone else.
 
+![The panel: tokens, cost, streak and rank, with the leaderboard below](docs/panel.png)
+
+*Sample data: the players and numbers are made up.*
+
 Unofficial: not made or endorsed by Anthropic.
 
 ## Install
 
-Paste one line, then pick a nickname. If Claude Code is missing, this installs it too (and Git, on Windows).
+**1. Open a terminal.** On Windows, press Start, type `PowerShell` and open **Windows PowerShell**. On a Mac, open **Terminal**.
 
-**Windows** (PowerShell):
+**2. Paste one line and press Enter.** If Claude Code is missing, this installs it too (and Git, on Windows).
+
+Windows:
 
 ```
 irm https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.ps1 | iex
 ```
 
-**macOS or Linux** (Terminal):
+macOS or Linux:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install.sh | bash
 ```
 
-Then type `ranked` in the same window, or in Claude Code.
+**3. Pick a nickname** to join the public leaderboard, or press Enter to skip it. [What joining shares](#privacy).
 
-In the terminal, `ranked` opens Claude Code with the panel showing, in a `claude-ranked` folder it makes in your home folder. Claude Code asks once whether to trust that folder. (Started in the home folder itself, it asks every time.) To remove the command, delete `ranked` (`ranked.cmd` on Windows) from `.local/bin` in your home folder.
+**4. Type `ranked`** in the same window and press Enter. The first time, Claude Code asks whether to trust the new `claude-ranked` folder: press the down arrow to choose **Yes, I trust this folder**, then Enter.
 
-That's all: your numbers and new versions of the plugin then update by themselves. A new version downloads in the background within about ten minutes of your first message, and is used the next time you start Claude Code.
+That's all. Your numbers and new versions of the plugin update by themselves from then on. You can also type `ranked` inside Claude Code at any time.
 
-The install line is what turns on automatic updates, which Claude Code leaves off for plugins like this one. Installed before that was added? Paste the line once more. To turn them off, type `/plugin`, then choose **Marketplaces**, **claude-ranked** and **Turn off auto-update**.
+## If something goes wrong
 
-To add it by hand instead:
+| What you see | What to do |
+| --- | --- |
+| `ranked` or `claude` is not recognized, or not found | Close the terminal, open a new one and try again. If only `ranked` is missing, type `claude`, then type `ranked` in there. |
+| Claude Code asks about trust every time | It does that in your home folder. Start it with `ranked`, or from any other folder. |
+| "The plugin did not install" | Run `claude update`, then paste the install line again. |
+| `/ranked` does nothing in Claude Code | Close Claude Code and open it again. The plugin needs a recent version (it was built on 2.1.357) with hooks modules turned on, which may not be so for every account yet. |
+| A warning that a hook "may approve or rewrite every tool call" | Claude Code shows this because it can't check what the plugin's hooks do. They add the `/ranked` command and panel, open it when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls. |
 
-```
-claude plugin marketplace add mekinial/Claude-Ranked
-claude plugin install ranked@claude-ranked
-```
-
-Automatic updates are then off until you turn them on in that same menu. To update by hand, run `claude plugin update ranked@claude-ranked` and restart Claude Code.
-
-The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357. Claude Code warns at install that it can't check what the plugin's hooks do: they add the `/ranked` command and panel, open it when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls.
+Still stuck? [Open an issue](https://github.com/mekinial/Claude-Ranked/issues) and paste what you see.
 
 ## Use
 
@@ -56,6 +61,33 @@ In the panel, `d` `w` `m` `l` switch the period and `t` `c` `a` the ranking, Tab
 Costs can be shown in the ten most traded currencies: USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD and SGD. The leaderboard shows each player's tokens and cost, and sorts by tokens, estimated cost, or active days (ties go to the longer streak).
 
 Once you join, your entry updates by itself: when you start a Claude Code session, and at most every 5 minutes while you work. The plugin reads log files and never calls Claude, so its updates use none of your plan.
+
+## Updates
+
+New versions download in the background within about ten minutes of your first message, and are used the next time you start Claude Code. The install line turns this on, because Claude Code leaves it off for plugins like this one. To turn it off, type `/plugin`, then choose **Marketplaces**, **claude-ranked** and **Turn off auto-update**.
+
+If you installed before 23 December 2026, paste the install line once more to turn it on.
+
+## Install by hand
+
+```
+claude plugin marketplace add mekinial/Claude-Ranked
+claude plugin install ranked@claude-ranked
+```
+
+This leaves out the `ranked` terminal command and automatic updates. To update, run `claude plugin update ranked@claude-ranked` and restart Claude Code.
+
+## Uninstall
+
+1. To delete your leaderboard entry, type `/ranked leave` in Claude Code first.
+2. In a terminal, run:
+
+   ```
+   claude plugin uninstall ranked@claude-ranked
+   claude plugin marketplace remove claude-ranked
+   ```
+
+3. In your home folder, delete the `claude-ranked` folder, and `ranked` (`ranked.cmd` on Windows) from `.local/bin`.
 
 ## What the numbers mean
 
