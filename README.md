@@ -1,1 +1,63 @@
-# Claude-Ranked
+# Claude Ranked
+
+A Claude Code plugin that shows how much you use Claude Code (today, this week, this month and lifetime) and, if you choose to join, how you rank against everyone else.
+
+Unofficial: not made or endorsed by Anthropic.
+
+## Install
+
+In a Claude Code terminal session:
+
+```
+/plugin install ranked --marketplace mekinial/Claude-Ranked
+```
+
+Answer `y` to add the marketplace, then pick a scope. The plugin uses Claude Code's hooks modules, so it needs a recent version with those turned on. It was built on 2.1.357.
+
+## Use
+
+| Command | What it does |
+| --- | --- |
+| `/ranked` | Opens the panel: your stats and the leaderboard |
+| `/ranked text` | Prints them instead |
+| `/ranked join <nickname>` | Joins the leaderboard |
+| `/ranked leave` | Leaves it and deletes your entry |
+| `/ranked code` | Shows the private code that adds another computer |
+| `/ranked link <code>` | Adds this computer to your entry |
+
+The leaderboard sorts by tokens, estimated cost, or active days (ties go to the longer streak).
+
+Once you join, your entry updates by itself: when you start a Claude Code session, and at most every 5 minutes while you work. The plugin reads log files and never calls Claude, so its updates use none of your plan.
+
+## What the numbers mean
+
+- **Only Claude Code on this computer** is counted. Chats on claude.ai are not in its logs.
+- **Tokens** are input, output, cache reads and cache writes together, as in `/stats`. Cache reads are usually most of it.
+- **Cost** is an estimate at Anthropic's API list prices, not your bill. A subscription is not charged this way. Prices are in [`prices.ts`](plugin/hooks/prices.ts).
+- **Lifetime** goes back as far as your computer remembers. Claude Code deletes transcripts after 30 days by default, so on its first run the plugin also imports the older history behind `/stats`, then keeps its own record. Open `/stats` once before installing to bring that history up to date.
+- **Weeks** start on Monday. Days follow your own calendar, and the leaderboard compares everyone's same calendar date.
+
+## Privacy
+
+- Your stats are worked out on your computer. Until you join, no usage is sent anywhere.
+- Opening the panel downloads the leaderboard without sending anything about you, beyond the IP address any web request shows.
+- Joining sends your nickname, a random computer id and, for each day, token counts and estimated cost. Your nickname, totals, active days and streak are public. Prompts, code, and file, project and model names are never sent.
+- `/ranked leave` deletes all of it.
+
+Usage is reported by each person's own computer, so the leaderboard can't prove a number is real. The database refuses impossible values, and an entry can be hidden by hand.
+
+## The leaderboard's database
+
+It is one Supabase project, set up by [`supabase/migrations`](supabase/migrations). Its URL and publishable key are in [`plugin/hooks/backend.ts`](plugin/hooks/backend.ts). That key is meant to be public: it can only call the leaderboard's four functions, never the tables. To run a separate leaderboard, apply the migrations to your own project and change those two values.
+
+To hide an entry, set `is_hidden` to `true` on its row in `players`.
+
+## Development
+
+```
+claude plugin validate plugin
+claude plugin test plugin
+claude --plugin-dir plugin
+```
+
+`supabase/tests/leaderboard.sql` checks the database. Run it with `psql` on a scratch Postgres that has empty `anon` and `authenticated` roles and the migration applied, never on the live project.

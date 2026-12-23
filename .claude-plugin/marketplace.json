@@ -1,0 +1,11 @@
+{
+  "name": "claude-ranked",
+  "owner": { "name": "mekinial" },
+  "plugins": [
+    {
+      "name": "ranked",
+      "source": "./plugin",
+      "description": "Your Claude Code usage by day, week, month and lifetime, with an opt-in global leaderboard."
+    }
+  ]
+}
