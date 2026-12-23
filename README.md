@@ -39,12 +39,15 @@ The plugin uses Claude Code's hooks modules, so it needs a recent version with t
 | --- | --- |
 | `/ranked`, or just `ranked` | Opens the panel: your stats and the leaderboard |
 | `/ranked text` | Prints them instead |
+| `/ranked currency <code>` | Shows costs in another currency, such as `SGD` |
 | `/ranked join <nickname>` | Joins the leaderboard |
 | `/ranked leave` | Leaves it and deletes your entry |
 | `/ranked code` | Shows the private code that adds another computer |
 | `/ranked link <code>` | Adds this computer to your entry |
 
-The leaderboard sorts by tokens, estimated cost, or active days (ties go to the longer streak).
+In the panel, `d` `w` `m` `l` switch the period and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
+
+Costs can be shown in the ten most traded currencies: USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD and SGD. The leaderboard shows each player's tokens and cost, and sorts by tokens, estimated cost, or active days (ties go to the longer streak).
 
 Once you join, your entry updates by itself: when you start a Claude Code session, and at most every 5 minutes while you work. The plugin reads log files and never calls Claude, so its updates use none of your plan.
 
@@ -61,6 +64,7 @@ Once you join, your entry updates by itself: when you start a Claude Code sessio
 - Your stats are worked out on your computer. Until you join, no usage is sent anywhere.
 - Opening the panel downloads the leaderboard without sending anything about you, beyond the IP address any web request shows.
 - To open on the word `ranked`, the plugin compares each message you send with that one word, on your computer. It never stores or sends your messages.
+- Choosing a currency other than US dollars downloads the day's exchange rates from the European Central Bank (`www.ecb.europa.eu`), again without sending anything about you.
 - Joining sends your nickname, a random computer id and, for each day, token counts and estimated cost. Your nickname, totals, active days and streak are public. Prompts, code, and file, project and model names are never sent.
 - `/ranked leave` deletes all of it.
 

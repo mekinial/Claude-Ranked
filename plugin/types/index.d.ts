@@ -62,6 +62,11 @@ export type Board = {
   players: number
 }
 
+export type Currency = 'USD' | 'EUR' | 'JPY' | 'GBP' | 'CNY' | 'CHF' | 'AUD' | 'CAD' | 'HKD' | 'SGD'
+
+/** What costs are shown in. `date` is the exchange rate's, empty for US dollars. */
+export type Money = { code: Currency; perUsd: number; date: string }
+
 export type View = { period: Period; metric: Metric }
 
 declare module 'claude-code' {
@@ -71,6 +76,7 @@ declare module 'claude-code' {
       stats: Shaped<Record<Period, Summary> | null>
       board: Shaped<Board | null>
       handle: Shaped<string>
+      money: Shaped<Money>
       notice: Shaped<string>
     }
   }
