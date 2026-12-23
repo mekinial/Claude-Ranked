@@ -1,0 +1,112 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+import { BACKEND } from '../hooks/backend'
+
+const HOME = '/home/me'
+const FILE = `${HOME}/.claude/projects/-app/s.jsonl`
+const NOW = new Date(2026, 11, 23, 12).getTime()
+const reply = (id: string, output: number) =>
+  `${JSON.stringify({
+    type: 'assistant',
+    timestamp: new Date(NOW).toISOString(),
+    requestId: id,
+    message: { id, model: 'claude-opus-5-6', usage: { output_tokens: output } },
+  })}\n`
+
+/** A machine with one transcript, `files` holding whatever is on its disk. */
+const machine = (on: any, files: Record<string, string>) => {
+  mock.clock(on, { now: NOW })
+  mock.store(on)
+  mock.env(on, { HOME })
+  on('command.register', () => ({ value: { command: 'ranked' } }))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'headless' } }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.list', (_: unknown, e: any) => ({
+    value: e.path.endsWith('/projects')
+      ? [{ name: '-app', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }]
+      : [{ name: 's.jsonl', kind: 'file', size: files[FILE]?.length ?? 0, mtimeMs: 0, isLink: false }],
+  }))
+  on('fs.read', (_: unknown, e: any) => {
+    const text = files[e.path]
+    if (text === undefined) throw new Error(`${e.path} failed: ENOENT`)
+    if (e.as !== 'bytes') return { value: text }
+    const part = text.slice(e.offset ?? 0, (e.offset ?? 0) + e.length)
+    return { value: { base64: (new TextEncoder().encode(part) as any).toBase64() } }
+  })
+  on('fs.write', (_: unknown, e: any) => {
+    files[e.path] = e.data
+    return { value: undefined }
+  })
+}
+
+test('/ranked text reports, and a second run reads only what was added', async ($, on) => {
+  const files = { [FILE]: reply('a', 1500) }
+  machine(on, files)
+  expect((await $.command.run({ command: 'ranked', args: 'text' } as any)).text).toMatch(/Today\s+1\.5K tokens/)
+
+  // A line still being written waits for its end.
+  files[FILE] += reply('b', 500) + reply('c', 9000).slice(0, 40)
+  expect((await $.command.run({ command: 'ranked', args: 'text' } as any)).text).toMatch(/Today\s+2\.0K tokens/)
+  files[FILE] = files[FILE]!.slice(0, -40) + reply('c', 9000)
+  expect((await $.command.run({ command: 'ranked', args: 'text' } as any)).text).toMatch(/Today\s+11\.0K tokens/)
+})
+
+test('nothing is sent anywhere before joining, and leaving stops it', async ($, on) => {
+  const connected = { ...BACKEND }
+  // The plugin's own copy of BACKEND is out of a test's reach, so this follows
+  // whatever the build ships: closed, no request at all; open, reads only.
+  const calls: { name: string; body: any }[] = []
+  machine(on, { [FILE]: reply('a', 1500) })
+  on('http.fetch', (_: unknown, e: any) => {
+    const name = e.url.split('/').pop()
+    calls.push({ name, body: JSON.parse(e.init.body) })
+    const text = name === 'ranked_board' ? '[]' : name === 'ranked_leave' ? '' : JSON.stringify(name === 'ranked_join' ? 'tok' : 'me')
+    return { value: { status: 200, ok: true, headers: {}, text } }
+  })
+  await $.command.run({ command: 'ranked', args: 'text' } as any)
+  expect(calls.filter(one => one.name !== 'ranked_board')).toEqual([])
+
+  const joined = (await $.command.run({ command: 'ranked', args: 'join me' } as any)).text
+  if (connected.url === '') {
+    expect(joined).toBe('The leaderboard is not open yet.')
+    expect(calls).toEqual([])
+    return
+  }
+  expect(joined).toBe("You're on the leaderboard as me.")
+  const sent = calls.find(one => one.name === 'ranked_sync')?.body
+  expect(sent.p_days).toEqual([{ d: '2026-12-23', i: 0, o: 1500, r: 0, w: 0, c: 30000 }])
+  expect(Object.keys(sent).sort()).toEqual(['p_days', 'p_device', 'p_token'])
+
+  // Nothing changed: nothing to send.
+  calls.length = 0
+  await $.command.run({ command: 'ranked', args: 'text' } as any)
+  expect(calls.map(one => one.name)).toEqual(['ranked_board'])
+
+  await $.command.run({ command: 'ranked', args: 'leave' } as any)
+  calls.length = 0
+  await $.command.run({ command: 'ranked', args: 'text' } as any)
+  expect(calls.every(one => one.name === 'ranked_board' && one.body.p_token === null)).toBe(true)
+})
+
+test('the pane draws and switches period on every surface', async ($, on) => {
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    if (surface === 'terminal') {
+      machine(on, { [FILE]: reply('a', 1500) })
+      on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
+      await $.command.run({ command: 'ranked', args: 'text' } as any)
+    }
+    const ui = await $.ui.mount({
+      plugin: 'ranked',
+      surface,
+      component: 'Pane',
+      requestId: 'ranked',
+      props: { title: 'Claude Ranked', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    } as any)
+    expect((await ui.find({ type: 'Text', text: /tokens$/ }))?.text).toBe('1.5K tokens')
+    await ui.press({ key: 'period-all' })
+    expect(await ui.find({ type: 'Text', text: /^Since 2026-12-23/ })).toBeDefined()
+    await ui.press({ key: 'period-day' })
+    await ui.unmount()
+  }
+})
