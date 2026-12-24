@@ -76,6 +76,9 @@ test('nothing is sent anywhere before joining, and leaving stops it', async ($, 
   await $.command.run({ command: 'ranked', args: 'text' } as any)
   expect(calls.filter(one => one.name !== 'ranked_board')).toEqual([])
 
+  // The installer asks this, so that a player is not asked for a nickname again.
+  const ask = async () => (await $.command.run({ command: 'ranked', args: 'join' } as any)).text
+  expect(await ask()).not.toContain('on the leaderboard as')
   const joined = (await $.command.run({ command: 'ranked', args: 'join me' } as any)).text
   if (connected.url === '') {
     expect(joined).toBe('The leaderboard is not open yet.')
@@ -83,6 +86,7 @@ test('nothing is sent anywhere before joining, and leaving stops it', async ($, 
     return
   }
   expect(joined).toBe("You're on the leaderboard as me.")
+  expect(await ask()).toBe("You're already on the leaderboard as me.")
   const sent = calls.find(one => one.name === 'ranked_sync')?.body
   expect(sent.p_days).toEqual([{ d: '2026-12-23', i: 0, o: 1500, r: 0, w: 0, c: 30000 }])
   expect(Object.keys(sent).sort()).toEqual(['p_days', 'p_device', 'p_token'])
@@ -231,15 +235,18 @@ test('/ranked opens a window with the figures, and the panel where none can open
   machine(on, files, opened, screen)
   on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
   const ran: string[][] = []
-  // No Chrome on this Mac, so the usual browser gets it.
-  on('process.run', (_: unknown, e: any): any => {
+  const to = `${HOME}/.claude/claude-ranked-app`
+  // No Chrome on this Mac, so the usual browser gets it. It holds its command
+  // open, as a browser can, until the figures are there.
+  on('process.run', async (_: unknown, e: any): Promise<any> => {
     ran.push(e.argv)
+    for (let i = 0; i < 1000 && !files[`${to}/data.js`]; i++) await Promise.resolve()
+    if (!files[`${to}/data.js`]) throw new Error('The figures waited for the browser')
     return { value: { exitCode: e.argv.includes('Google Chrome') ? 1 : 0, stdout: '', stderr: '' } }
   })
   const run = async (args: string) => (await $.command.run({ command: 'ranked', args } as any)).text
 
   expect(await run('app')).toBe('Opened Claude Ranked.')
-  const to = `${HOME}/.claude/claude-ranked-app`
   expect(ran.at(-1)).toEqual(['open', `file://${to}/index.html`])
   expect(files[`${to}/index.html`]).toBe('<page>')
   const figures = JSON.parse(files[`${to}/data.js`]!.slice('onRanked('.length, -2))

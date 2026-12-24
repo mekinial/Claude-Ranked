@@ -109,9 +109,13 @@ function Install-ClaudeRanked {
     Enable-Updates
 
     Write-Host ''
-    Write-Host 'Join the public leaderboard? It shows your nickname, totals, active days and streak.'
-    Write-Host 'Token counts and estimated cost per day are sent, never prompts, code, or file or project names.'
-    while ($true) {
+    $answer = (claude -p '/ranked join' | Out-String).Trim()
+    $isIn = $answer -match 'on the leaderboard as'
+    if ($isIn) { Write-Host $answer } else {
+      Write-Host 'Join the public leaderboard? It shows your nickname, totals, active days and streak.'
+      Write-Host 'Token counts and estimated cost per day are sent, never prompts, code, or file or project names.'
+    }
+    while (-not $isIn) {
       $name = "$(Read-Host 'Nickname (or press Enter to skip)')".Trim()
       if (-not $name) { break }
       if ($name -notmatch '^[A-Za-z0-9_-]{2,20}$') {

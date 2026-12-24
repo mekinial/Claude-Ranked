@@ -81,10 +81,13 @@ main() {
   turn_on_updates
 
   echo
-  if { exec 3</dev/tty; } 2>/dev/null; then
+  local name answer
+  answer=$(claude -p "/ranked join" </dev/null)
+  if [[ $answer == *'on the leaderboard as'* ]]; then
+    echo "$answer"
+  elif { exec 3</dev/tty; } 2>/dev/null; then
     echo 'Join the public leaderboard? It shows your nickname, totals, active days and streak.'
     echo 'Token counts and estimated cost per day are sent, never prompts, code, or file or project names.'
-    local name answer
     while printf 'Nickname (or press Enter to skip): ' && read -r name <&3 && [ -n "$name" ]; do
       if ! [[ $name =~ ^[A-Za-z0-9_-]{2,20}$ ]]; then
         echo 'Use 2 to 20 letters, digits, "-" or "_".'
