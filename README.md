@@ -57,7 +57,7 @@ Still stuck? [Open an issue](https://github.com/mekinial/Claude-Ranked/issues) a
 | `/ranked code` | Shows the private code that adds another computer |
 | `/ranked link <code>` | Adds this computer to your entry |
 
-The window is a page on your own computer. On Windows it opens in Microsoft Edge, on a Mac or Linux in Chrome, and otherwise in your usual browser. It follows your computer's light or dark setting, and its colour changes with your level. The leaderboard refreshes every minute, and your own numbers change as you use Claude Code.
+The window is a page on your own computer. On Windows it opens in Microsoft Edge, on a Mac or Linux in Chrome, and otherwise in your usual browser. It is always dark, and its colour changes with your level. The leaderboard refreshes every minute, and your own numbers change as you use Claude Code.
 
 Where no window can open, such as over SSH or in a cloud session, `/ranked` shows the terminal panel. There, `d` `w` `m` `l` switch the period, `b` lists the badges and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
 

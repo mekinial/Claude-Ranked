@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <title>Claude Ranked</title>
 <meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08090b">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' file:; connect-src https://npmoqfrvbstomjzkmdvo.supabase.co; img-src data:">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14l-12 7L4 23V9z' fill='%232f6fd0'/%3E%3Cpath d='M16 2 28 9l-12 7L4 9z' fill='%23fff' opacity='.45'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#0f1012);--card:light-dark(#fff,#191a1d);--ink:light-dark(#17181b,#f0f0f1);--soft:light-dark(#5d6068,#a2a5ad);--line:light-dark(#e3e4e8,#2c2e33);--hover:light-dark(#f4f5f7,#212327);--deep:#8a4b1f;--tier:light-dark(#a8622a,#d58b4b)}
-[data-tier=Silver]{--deep:#4d5a6b;--tier:light-dark(#66758a,#9fb0c6)}
-[data-tier=Gold]{--deep:#855d00;--tier:light-dark(#a07000,#e0ae3a)}
-[data-tier=Platinum]{--deep:#0f6661;--tier:light-dark(#148079,#3fbdb4)}
-[data-tier=Diamond]{--deep:#1d4fa3;--tier:light-dark(#2763c9,#6ba4f5)}
-[data-tier=Master]{--deep:#5f35a8;--tier:light-dark(#7443cc,#ad86f2)}
-[data-tier=Grandmaster]{--deep:#9c1f3d;--tier:light-dark(#c02a4d,#f0708a)}
+:root{color-scheme:dark;--bg:#08090b;--card:#101115;--ink:#f1f2f4;--soft:#9da1aa;--line:#24262c;--hover:#17191e;--tier:#e2934f;--deep:color-mix(in oklab,var(--tier) 20%,var(--card));--glow:color-mix(in oklab,var(--tier) 45%,transparent);--mono:"Cascadia Code","SF Mono",ui-monospace,"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace}
+[data-tier=Silver]{--tier:#b3c3d9}
+[data-tier=Gold]{--tier:#f7c244}
+[data-tier=Platinum]{--tier:#3fe0cf}
+[data-tier=Diamond]{--tier:#5eb0ff}
+[data-tier=Master]{--tier:#b78cff}
+[data-tier=Grandmaster]{--tier:#ff6b86}
 *{box-sizing:border-box;min-width:0;margin:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(#ffffff12 1px,transparent 1.5px) 0 0/22px 22px,var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit;color:inherit}
 button,select{cursor:pointer}
 :focus-visible{outline:2px solid var(--tier);outline-offset:2px}
@@ -25,22 +27,28 @@ button,select{cursor:pointer}
 header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-block:14px}
 header b{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:650;margin-right:auto}
 header svg{width:22px;height:22px}
-.seg{display:inline-flex;background:var(--line);border-radius:10px;padding:3px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
 .seg button{border:0;background:none;padding:6px 14px;border-radius:8px;color:var(--soft)}
 .seg button:hover{color:var(--ink)}
-.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0003}
+.seg [aria-pressed=true]{background:var(--deep);color:var(--tier);font-weight:600;box-shadow:inset 0 0 0 1px var(--glow)}
 select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.hero{background:var(--deep);color:#fff;border-radius:20px;position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:center;padding:30px 36px}
-.hero>.ghost{position:absolute;right:-70px;top:-90px;width:440px;opacity:.13;pointer-events:none}
-.gem{width:148px;display:block;filter:drop-shadow(0 10px 14px #0004)}
-.hero p{color:#ffffffd9}
-.hero h1{font-size:46px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:2px 0 14px}
-.track{height:10px;border-radius:9px;background:#ffffff38;overflow:hidden;margin-bottom:8px}
-.track i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .6s}
-.figs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px;padding-top:20px;border-top:1px solid #ffffff38;position:relative}
-.figs span{display:block;font-size:14px;color:#ffffffd9}
-.figs strong{font-size:29px;line-height:1.2;font-weight:650;letter-spacing:-.01em}
-.figs small{font-size:14px;color:#ffffffd9;margin-left:6px}
+.hero{background:radial-gradient(90% 150% at 8% 20%,color-mix(in oklab,var(--tier) 30%,transparent),transparent 62%),var(--card);border:1px solid var(--glow);box-shadow:0 0 44px -14px var(--tier);border-radius:20px;position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 34px;align-items:center;padding:30px 36px}
+.hero>.ghost{position:absolute;right:-70px;top:-90px;width:440px;opacity:.07;pointer-events:none}
+.gem{width:156px;display:block;position:relative;filter:drop-shadow(0 0 22px var(--glow))}
+.hero p{color:var(--soft)}
+.hero>div{position:relative}
+.who1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hero #name{color:var(--ink);font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.vibe{border-radius:99px;padding:2px 11px;font-size:14px;color:var(--tier);background:var(--deep);box-shadow:inset 0 0 0 1px var(--glow)}
+.hero h1{font-size:52px;line-height:1.05;font-weight:750;letter-spacing:-.03em;margin:4px 0 16px;text-shadow:0 0 34px var(--glow)}
+.track{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.track i{height:14px;border-radius:3px;background:linear-gradient(90deg,var(--tier) var(--on),var(--line) 0)}
+.track i.full{box-shadow:0 0 9px -1px var(--glow)}
+.hero .xp{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:14px}
+.figs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.figs span{display:block;font-size:14px;color:var(--soft)}
+.figs strong{font:600 28px/1.3 var(--mono);letter-spacing:-.04em}
+.figs small{font-size:14px;color:var(--soft);margin-left:8px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:16px}
 .card{background:var(--card);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
 .col{display:flex;flex-direction:column;gap:16px}
@@ -54,29 +62,30 @@ h2{font-size:18px;font-weight:650;letter-spacing:-.01em}
 .rows.old{opacity:.5}
 .rows li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:11px}
 .rows li:hover{background:var(--hover)}
-.rows .me{background:color-mix(in oklab,var(--tier) 16%,var(--card))}
+.rows .me{background:color-mix(in oklab,var(--tier) 13%,var(--card));box-shadow:inset 0 0 0 1px var(--glow)}
 .pos{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-variant-numeric:tabular-nums;color:var(--soft)}
-.p1{background:#e9b93a;color:#3a2a00}.p2{background:#bfc7d2;color:#252b33}.p3{background:#d0925c;color:#331a05}
+.p1{background:#f7c244;color:#3a2a00;box-shadow:0 0 14px -2px #f7c244}.p2{background:#bfc7d2;color:#252b33}.p3{background:#d0925c;color:#331a05}
 .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-weight:600;overflow-wrap:anywhere}
 .who em{font-style:normal;font-weight:400;font-size:14px;color:var(--soft)}
-.score{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.score{text-align:right;font:600 15px/1.45 var(--mono)}
 .score em{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--soft)}
 .thin{height:5px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
-.thin i{display:block;height:100%;border-radius:5px;background:var(--soft)}
+.thin i{display:block;height:100%;border-radius:5px;background:#5b5f69}
 .me .thin i,.use i{background:var(--tier)}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;text-align:center}
 .badge{border-radius:12px;padding:4px;outline-offset:0}
+.badge.on svg{filter:drop-shadow(0 0 7px var(--glow))}
 .badge svg{width:66px;display:block;margin:0 auto 6px}
 .badge b{display:block;font-size:14px;font-weight:600;line-height:1.25}
 .badge span{font-size:13px;color:var(--soft)}
 .use{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center}
 .use .thin{height:8px;margin:0}
-.use span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.use span:nth-child(3n){text-align:right;font:600 14px var(--mono)}
 .wide{margin-top:16px}
 .cols{display:flex;gap:2px;height:170px;align-items:flex-end;border-bottom:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
 .cols div{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:4px}
 .cols div:hover{background:var(--hover)}
-.cols i{width:78%;max-width:24px;background:var(--tier);border-radius:4px 4px 0 0}
+.cols i{width:78%;max-width:24px;background:linear-gradient(var(--tier),color-mix(in oklab,var(--tier) 45%,var(--card)));border-radius:4px 4px 0 0}
 .axis{display:flex;gap:2px;color:var(--soft);font-size:13px;margin-top:6px}
 .axis span{flex:1;text-align:center;white-space:nowrap}
 .plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
@@ -86,20 +95,20 @@ h2{font-size:18px;font-weight:650;letter-spacing:-.01em}
 .cal i:hover{outline:2px solid var(--soft)}
 .key{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:10px;color:var(--soft);font-size:13px}
 .key i{width:12px;height:12px;border-radius:3px}
-.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 11px;font-size:13px;max-width:240px;opacity:0;transition:opacity .1s}
-.tip b{display:block;font-size:15px}
+.tip{position:fixed;z-index:9;pointer-events:none;background:#23252b;color:var(--soft);box-shadow:0 0 0 1px #3a3d45,0 8px 24px #000a;border-radius:8px;padding:7px 11px;font-size:13px;max-width:240px;opacity:0;transition:opacity .1s}
+.tip b{display:block;font-size:15px;color:var(--ink)}
 details{margin-top:12px;color:var(--soft);font-size:14px}
 summary{cursor:pointer;width:max-content}
 table{border-collapse:collapse;margin-top:8px;width:100%;max-width:460px;font-variant-numeric:tabular-nums}
 td,th{padding:5px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
 td:first-child,th:first-child{text-align:left}
-code{background:var(--line);border-radius:6px;padding:2px 7px;font:14px ui-monospace,Consolas,monospace}
+code{background:var(--line);border-radius:6px;padding:2px 7px;font:14px var(--mono)}
 footer{color:var(--soft);font-size:14px;padding:18px 0 30px}
 footer p+p{margin-top:2px}
 [hidden]{display:none!important}
 #wait{display:grid;place-items:center;height:60vh;font-size:18px;color:var(--soft)}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:620px){.wrap{padding:0 16px}.hero{grid-template-columns:minmax(0,1fr);padding:24px 22px}.gem{width:104px}.hero h1{font-size:36px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:6px 11px}.badge svg{width:56px}}
+@media(max-width:620px){.wrap{padding:0 16px}.hero{grid-template-columns:minmax(0,1fr);padding:24px 22px}.gem{width:112px}.hero h1{font-size:42px}.track{gap:3px}.figs strong{font-size:23px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:6px 11px}.badge svg{width:56px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -116,10 +125,10 @@ footer p+p{margin-top:2px}
       <svg class="ghost" viewBox="0 0 100 112" aria-hidden="true"><use href="#gem"/></svg>
       <svg class="gem" viewBox="0 0 100 112" aria-hidden="true"><use href="#gem"/></svg>
       <div>
-        <p id="name"></p>
+        <div class="who1"><p id="name"></p><span class="vibe" id="vibe"></span></div>
         <h1 id="level"></h1>
-        <div class="track"><i id="fill"></i></div>
-        <p id="goal"></p>
+        <div class="track" id="track" aria-hidden="true"></div>
+        <p class="xp"><span id="goal"></span><span id="part"></span></p>
       </div>
       <div class="figs" id="figs"></div>
     </section>
@@ -174,6 +183,8 @@ const hold = (key, value) => { try { localStorage.setItem(key, value) } catch {}
 const PERIODS = [['day', 'Today', 'today'], ['week', 'Week', 'this week'], ['month', 'Month', 'this month'], ['all', 'Lifetime', 'lifetime']]
 const METRICS = [['tokens', 'Tokens'], ['cost', 'Cost'], ['days', 'Active days']]
 const MARKS = { 'streak-7': '7', 'streak-30': '30', 'streak-100': '100', 'days-25': '25', 'days-100': '100', 'days-365': '365', 'models-3': '3', 'cache-90': '90%', 'tokens-1b': '1B' }
+// The mood beside the name, by days in a row.
+const VIBES = [[100, 'Unstoppable'], [30, 'Locked in'], [7, 'In the flow'], [2, 'Warming up'], [1, 'Just started'], [0, 'Touching grass']]
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 
 let data
@@ -232,7 +243,15 @@ function drawHero() {
   document.documentElement.dataset.tier = tierOf(level)
   $('name').textContent = data.handle || 'Your level'
   $('level').textContent = level.name
-  $('fill').style.width = (next ? (all.tokens - level.from) / (next.from - level.from) * 100 : 100) + '%'
+  const part = next ? (all.tokens - level.from) / (next.from - level.from) : 1
+  $('vibe').textContent = VIBES.find(([days]) => all.streak >= days)[1]
+  $('track').replaceChildren(...Array.from({ length: 30 }, (_, i) => {
+    const on = Math.max(0, Math.min(1, part * 30 - i))
+    const cell = el('i', { className: on === 1 ? 'full' : '' })
+    cell.style.setProperty('--on', `${on * 100}%`)
+    return cell
+  }))
+  $('part').textContent = `${Math.floor(part * 100)}%`
   $('goal').textContent = next ? `${tokens(next.from - all.tokens)} tokens to ${next.name}` : 'Top level reached'
   const fig = (label, value, note) => el('div', {}, el('span', { textContent: label }), el('strong', { textContent: value }), note && el('small', { textContent: note }))
   $('figs').replaceChildren(
@@ -252,7 +271,7 @@ function drawBoard() {
   const other = rows[at === 0 ? 1 : at - 1]
   const by = other && at >= 0 ? Math.abs(score(rows[at]) - score(other)) : 0
   $('rival').textContent = at < 0 ? '' : !other ? 'You’re the only one here so far. Invite someone to compete with.'
-    : by === 0 ? `Level with ${other.handle}` : at === 0 ? `You lead ${other.handle} by ${say(by)}` : `${say(by)} behind ${other.handle}`
+    : by === 0 ? `Level with ${other.handle}` : at === 0 ? `You lead ${other.handle} by ${say(by)}. Don’t stop now.` : `${say(by)} behind ${other.handle}. Keep shipping.`
   $('rows').replaceChildren(...rows.map(row => {
     const isMe = row.handle === data.handle
     const main = metric === 'days' ? plural(row.active_days, 'day') : metric === 'cost' ? cost(row.cost_micros) : tokens(row.tokens)
@@ -279,8 +298,8 @@ function drawBadges() {
     const reach = 2 * Math.PI * 29
     const isLong = MARKS[one.id].length > 2
     // Only fixed text and numbers go in here.
-    art.innerHTML = `<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="${one.isEarned ? 'var(--deep)' : 'none'}" stroke="var(--line)" stroke-width="5"/><circle cx="33" cy="33" r="29" fill="none" stroke="var(--tier)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${one.part > 0 ? one.part * reach : 0} ${reach}" ${one.part > 0 ? '' : 'visibility="hidden"'} transform="rotate(-90 33 33)"/><text x="33" y="33" dy=".35em" text-anchor="middle" font-size="${isLong ? 16 : 20}" font-weight="700" fill="${one.isEarned ? '#fff' : 'var(--soft)'}">${MARKS[one.id]}</text></svg>`
-    return hint(el('div', { className: 'badge' }, art.firstChild, el('b', { textContent: one.name }), el('span', { textContent: one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}%` })), one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}% there`, `${one.name}: ${one.how}`)
+    art.innerHTML = `<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="${one.isEarned ? 'var(--deep)' : 'none'}" stroke="var(--line)" stroke-width="5"/><circle cx="33" cy="33" r="29" fill="none" stroke="var(--tier)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${one.part > 0 ? one.part * reach : 0} ${reach}" ${one.part > 0 ? '' : 'visibility="hidden"'} transform="rotate(-90 33 33)"/><text x="33" y="33" dy=".35em" text-anchor="middle" font-size="${isLong ? 16 : 20}" font-weight="700" fill="${one.isEarned ? 'var(--ink)' : 'var(--soft)'}">${MARKS[one.id]}</text></svg>`
+    return hint(el('div', { className: one.isEarned ? 'badge on' : 'badge' }, art.firstChild, el('b', { textContent: one.name }), el('span', { textContent: one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}%` })), one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}% there`, `${one.name}: ${one.how}`)
   }))
 }
 
