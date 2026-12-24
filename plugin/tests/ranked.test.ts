@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { BACKEND } from '../hooks/backend'
+import { badgesOf, chase, levelGoal, levelOf, news, nextBadge } from '../hooks/game'
+import { US_DOLLARS } from '../hooks/money'
 
 const HOME = '/home/me'
 const FILE = `${HOME}/.claude/projects/-app/s.jsonl`
@@ -110,7 +112,10 @@ test('the pane draws and switches period on every surface', async ($, on) => {
     expect(await ui.find({ type: 'Text', text: /^1\.5K$/ })).toBeDefined()
     await ui.press({ key: 'period-all' })
     expect(await ui.find({ type: 'Text', text: /^Since 2026-12-23/ })).toBeDefined()
+    await ui.press({ key: 'badges' })
+    expect(await ui.find({ type: 'Text', text: /Iron Month/ })).toBeDefined()
     await ui.press({ key: 'period-day' })
+    expect(await ui.find({ type: 'Text', text: /Iron Month/ })).toBeUndefined()
     await ui.unmount()
   }
 })
@@ -160,4 +165,51 @@ test('a currency is remembered, needs a rate, and dollars ask nobody', async ($,
   expect(await run('text')).toMatch(/Today\s+1\.0M tokens\s+S\$26\.00/)
   expect(await run('currency pounds')).toMatch(/^Choose a currency/)
   expect(await run('currency USD')).toBe('Costs are now in USD.')
+})
+
+test('levels, badges and the next player follow from the figures', () => {
+  expect(levelOf(0)).toMatchObject({ index: 0, name: 'Bronze III', part: 0 })
+  expect(levelOf(24_999_999).name).toBe('Bronze II')
+  expect(levelOf(25_000_000)).toMatchObject({ name: 'Bronze I', part: 0 })
+  expect(levelOf(9.41e9).name).toBe('Platinum I')
+  expect(levelGoal(9.41e9, levelOf(9.41e9))).toBe('590.0M tokens to Diamond III')
+  expect(levelOf(1e15)).toMatchObject({ name: 'Grandmaster', part: 1, next: undefined })
+
+  const all = { tokens: 9.41e9, cacheRead: 8.9e9, longestStreak: 44, activeDays: 44, models: [{}, {}] } as any
+  const badges = badgesOf(all)
+  expect(badges.filter(one => one.isEarned).map(one => one.id)).toEqual(['streak-7', 'streak-30', 'days-25', 'cache-90', 'tokens-1b'])
+  expect(nextBadge(badges)?.id).toBe('models-3')
+  expect(badgesOf({ ...all, tokens: 0, cacheRead: 0, longestStreak: 0, activeDays: 0, models: [] }).some(one => one.isEarned || one.part !== 0)).toBe(false)
+
+  const reached = { level: levelOf(9.41e9).index, badges: badges.filter(one => one.isEarned).map(one => one.id) }
+  expect(news(reached, levelOf(9.5e9), badges)).toBe('')
+  expect(news(reached, levelOf(10e9), badgesOf({ ...all, models: [{}, {}, {}] }))).toBe('Level up: you reached Diamond III! New badge: Explorer')
+
+  const row = (handle: string, tokens: number, isMe = false) => ({ rank: 1, handle, tokens, costMicros: tokens, activeDays: 3, streak: 1, isMe })
+  const on = (rows: any[], metric: any = 'tokens') => chase({ period: 'day', metric, rows, players: rows.length }, US_DOLLARS)
+  expect(on([row('ada', 5e6), row('me', 2e6, true)])).toBe('3.0M tokens behind ada')
+  expect(on([row('me', 5e6, true), row('ada', 2e6)], 'cost')).toBe('Leading ada by $3.00')
+  expect(on([row('ada', 5e6), row('me', 2e6, true)], 'days')).toBe('Level with ada; the longer streak wins')
+  expect(on([row('me', 1, true)])).toMatch(/^You're the only one/)
+  expect(on([row('ada', 1)])).toBe('')
+})
+
+test('a level-up is announced once, and never on the first look', async ($, on) => {
+  const files = { [FILE]: reply('a', 9_000_000) }
+  machine(on, files)
+  const toasts: string[] = []
+  on('ui.toast', (_: unknown, e: any) => {
+    toasts.push(JSON.stringify(e))
+    return { value: undefined }
+  })
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
+  const look = () => $.command.run({ command: 'ranked', args: 'text' } as any)
+  await $.session.start({ cwd: HOME, isInteractive: true } as any)
+  await look()
+  expect(toasts).toEqual([])
+  files[FILE] += reply('b', 2_000_000)
+  await look()
+  await look()
+  expect(toasts.length).toBe(1)
+  expect(toasts[0]).toMatch(/Level up: you reached Bronze II!/)
 })

@@ -2,7 +2,7 @@
 
 A Claude Code plugin that shows how much you use Claude Code (today, this week, this month and lifetime) and, if you choose to join, how you rank against everyone else.
 
-![The panel: tokens, cost, streak and rank, with the leaderboard below](docs/panel.png)
+![The panel: your level, tokens, cost, streak, rank and badges, with the leaderboard below](docs/panel.png)
 
 *Sample data: the players and numbers are made up.*
 
@@ -56,11 +56,27 @@ Still stuck? [Open an issue](https://github.com/mekinial/Claude-Ranked/issues) a
 | `/ranked code` | Shows the private code that adds another computer |
 | `/ranked link <code>` | Adds this computer to your entry |
 
-In the panel, `d` `w` `m` `l` switch the period and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
+In the panel, `d` `w` `m` `l` switch the period, `b` lists the badges and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
 
 Costs can be shown in the ten most traded currencies: USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD and SGD. The leaderboard shows each player's tokens and cost, and sorts by tokens, estimated cost, or active days (ties go to the longer streak).
 
 Once you join, your entry updates by itself: when you start a Claude Code session, and at most every 5 minutes while you work. The plugin reads log files and never calls Claude, so its updates use none of your plan.
+
+## Levels and badges
+
+Your level comes from your lifetime tokens: Bronze, Silver (from 50M), Gold (500M), Platinum (2.5B), Diamond (10B), Master (50B) and Grandmaster (250B). Each but the last has three steps, III to I. The Lifetime leaderboard shows everyone's level.
+
+Badges mostly reward habits rather than volume:
+
+| Badge | Earned with |
+| --- | --- |
+| Full Week, Iron Month, Unstoppable | A streak of 7, 30 or 100 days |
+| Regular, Veteran, Year One | 25, 100 or 365 active days |
+| Explorer | 3 different models used |
+| Efficient | 90% of your tokens read from cache, once past 10M |
+| Billionaire | 1B lifetime tokens |
+
+Claude Code shows a short message when you reach a new level or badge. Levels and badges are worked out on your computer from this computer's usage, and nothing more is sent for them. The levels on the leaderboard come from the token totals it already shows.
 
 ## Updates
 

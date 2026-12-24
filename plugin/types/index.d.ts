@@ -67,7 +67,7 @@ export type Currency = 'USD' | 'EUR' | 'JPY' | 'GBP' | 'CNY' | 'CHF' | 'AUD' | '
 /** What costs are shown in. `date` is the exchange rate's, empty for US dollars. */
 export type Money = { code: Currency; perUsd: number; date: string }
 
-export type View = { period: Period; metric: Metric }
+export type View = { period: Period; metric: Metric; isListingBadges: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
