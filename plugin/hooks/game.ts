@@ -12,7 +12,7 @@ const TIERS: readonly { name: string; color: string; from: readonly number[] }[]
   { name: 'Grandmaster', color: '#e8536f', from: [250e9] },
 ]
 
-const LEVELS = TIERS.flatMap(({ name, color, from }) =>
+export const LEVELS = TIERS.flatMap(({ name, color, from }) =>
   from.map((start, i) => ({
     name: from.length > 1 ? `${name} ${['III', 'II', 'I'][i]}` : name,
     color,

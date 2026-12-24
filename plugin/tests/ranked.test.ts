@@ -3,6 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { BACKEND } from '../hooks/backend'
 import { badgesOf, chase, levelGoal, levelOf, news, nextBadge } from '../hooks/game'
 import { US_DOLLARS } from '../hooks/money'
+import { fileUrl, openers } from '../hooks/window'
 
 const HOME = '/home/me'
 const FILE = `${HOME}/.claude/projects/-app/s.jsonl`
@@ -16,12 +17,14 @@ const reply = (id: string, output: number) =>
   })}\n`
 
 /** A machine with one transcript, `files` holding whatever is on its disk. */
-const machine = (on: any, files: Record<string, string>, opened?: unknown[]) => {
+const machine = (on: any, files: Record<string, string>, opened?: unknown[], screen = { platform: 'linux' }) => {
   const clock = mock.clock(on, { now: NOW })
   mock.store(on)
   mock.env(on, { HOME })
   on('command.register', () => ({ value: { command: 'ranked' } }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('session.info', () => ({ value: { transcriptPath: '', platform: screen.platform } }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
   on('ui.open', (_: unknown, e: any) => {
     opened?.push(e)
     return { value: opened ? { isPlaced: true } : { isPlaced: false, reason: 'headless' } }
@@ -33,14 +36,14 @@ const machine = (on: any, files: Record<string, string>, opened?: unknown[]) => 
       : [{ name: 's.jsonl', kind: 'file', size: files[FILE]?.length ?? 0, mtimeMs: 0, isLink: false }],
   }))
   on('fs.read', (_: unknown, e: any) => {
-    const text = files[e.path]
+    const text = e.path.endsWith('/app/index.html') ? '<page>' : files[e.path]
     if (text === undefined) throw new Error(`${e.path} failed: ENOENT`)
     if (e.as !== 'bytes') return { value: text }
     const part = text.slice(e.offset ?? 0, (e.offset ?? 0) + e.length)
     return { value: { base64: (new TextEncoder().encode(part) as any).toBase64() } }
   })
   on('fs.write', (_: unknown, e: any) => {
-    files[e.path] = e.data
+    files[e.path] = e.text
     return { value: undefined }
   })
   return clock
@@ -212,4 +215,43 @@ test('a level-up is announced once, and never on the first look', async ($, on) 
   await look()
   expect(toasts.length).toBe(1)
   expect(toasts[0]).toMatch(/Level up: you reached Bronze II!/)
+})
+
+test('a file address survives drive letters, spaces and quotes', () => {
+  expect(fileUrl("C:\\Users\\Ana O'Neil\\.claude/x.html")).toBe('file:///C:/Users/Ana%20O%27Neil/.claude/x.html')
+  expect(fileUrl('/Users/a b/#1.html')).toBe('file:///Users/a%20b/%231.html')
+  expect(openers('windows', 'file:///C:/x.html')[0]!.at(-1)).toContain("Start-Process msedge -ArgumentList '--app=file:///C:/x.html'")
+  expect(openers('unknown', 'file:///x')).toEqual([])
+})
+
+test('/ranked opens a window with the figures, and the panel where none can open', async ($, on) => {
+  const files: Record<string, string> = { [FILE]: reply('a', 1500) }
+  const opened: unknown[] = []
+  const screen = { platform: 'macos' }
+  machine(on, files, opened, screen)
+  on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: '[]' } }))
+  const ran: string[][] = []
+  // No Chrome on this Mac, so the usual browser gets it.
+  on('process.run', (_: unknown, e: any): any => {
+    ran.push(e.argv)
+    return { value: { exitCode: e.argv.includes('Google Chrome') ? 1 : 0, stdout: '', stderr: '' } }
+  })
+  const run = async (args: string) => (await $.command.run({ command: 'ranked', args } as any)).text
+
+  expect(await run('app')).toBe('Opened Claude Ranked.')
+  const to = `${HOME}/.claude/claude-ranked-app`
+  expect(ran.at(-1)).toEqual(['open', `file://${to}/index.html`])
+  expect(files[`${to}/index.html`]).toBe('<page>')
+  const figures = JSON.parse(files[`${to}/data.js`]!.slice('onRanked('.length, -2))
+  expect(figures.stats.all.tokens).toBe(1500)
+  expect(figures.daily).toEqual({ '2026-12-23': [1500, 30000] })
+
+  expect(await run('')).toMatch(/own window/)
+  expect(opened).toEqual([])
+  screen.platform = 'linux'
+  expect(await run('')).toBe('Opened Claude Ranked.')
+  expect(opened.length).toBe(1)
+  // Lets both openings' refreshes finish inside the test.
+  await run('text')
+  await run('text')
 })

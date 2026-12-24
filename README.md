@@ -2,7 +2,7 @@
 
 A Claude Code plugin that shows how much you use Claude Code (today, this week, this month and lifetime) and, if you choose to join, how you rank against everyone else.
 
-![The panel: your level, tokens, cost, streak, rank and badges, with the leaderboard below](docs/panel.png)
+![The Claude Ranked window: your level, tokens, cost, streak and rank, with the leaderboard and badges below](docs/app.png)
 
 *Sample data: the players and numbers are made up.*
 
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/mekinial/Claude-Ranked/main/install
 
 **3. Pick a nickname** to join the public leaderboard, or press Enter to skip it. [What joining shares](#privacy).
 
-**4. Type `ranked`** in the same window and press Enter. The first time, Claude Code asks whether to trust the new `claude-ranked` folder: press the down arrow to choose **Yes, I trust this folder**, then Enter.
+**4. Type `ranked`** in the same window and press Enter. Claude Ranked opens in its own window.
 
 That's all. Your numbers and new versions of the plugin update by themselves from then on. You can also type `ranked` inside Claude Code at any time.
 
@@ -37,10 +37,10 @@ That's all. Your numbers and new versions of the plugin update by themselves fro
 | What you see | What to do |
 | --- | --- |
 | `ranked` or `claude` is not recognized, or not found | Close the terminal, open a new one and try again. If only `ranked` is missing, type `claude`, then type `ranked` in there. |
-| Claude Code asks about trust every time | It does that in your home folder. Start it with `ranked`, or from any other folder. |
+| Claude Code asks about trust every time | It does that in your home folder. Start it from any other folder. The `ranked` command doesn't ask. |
 | "The plugin did not install" | Run `claude update`, then paste the install line again. |
 | `/ranked` does nothing in Claude Code | Close Claude Code and open it again. The plugin needs a recent version (it was built on 2.1.357) with hooks modules turned on, which may not be so for every account yet. |
-| A warning that a hook "may approve or rewrite every tool call" | Claude Code shows this because it can't check what the plugin's hooks do. They add the `/ranked` command and panel, open it when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls. |
+| A warning that a hook "may approve or rewrite every tool call" | Claude Code shows this because it can't check what the plugin's hooks do. They add the `/ranked` command, window and panel, open them when a message is just the word `ranked`, and update your numbers when a session starts and after each reply. They don't touch tool calls. |
 
 Still stuck? [Open an issue](https://github.com/mekinial/Claude-Ranked/issues) and paste what you see.
 
@@ -48,15 +48,20 @@ Still stuck? [Open an issue](https://github.com/mekinial/Claude-Ranked/issues) a
 
 | Command | What it does |
 | --- | --- |
-| `/ranked`, or just `ranked` | Opens the panel: your stats and the leaderboard |
-| `/ranked text` | Prints them instead |
+| `/ranked`, or just `ranked` | Opens the window: your stats and the leaderboard |
+| `/ranked panel` | Shows them in the terminal instead |
+| `/ranked text` | Prints them |
 | `/ranked currency <code>` | Shows costs in another currency, such as `SGD` |
 | `/ranked join <nickname>` | Joins the leaderboard |
 | `/ranked leave` | Leaves it and deletes your entry |
 | `/ranked code` | Shows the private code that adds another computer |
 | `/ranked link <code>` | Adds this computer to your entry |
 
-In the panel, `d` `w` `m` `l` switch the period, `b` lists the badges and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
+The window is a page on your own computer. On Windows it opens in Microsoft Edge, on a Mac or Linux in Chrome, and otherwise in your usual browser. It follows your computer's light or dark setting, and its colour changes with your level. The leaderboard refreshes every minute, and your own numbers change as you use Claude Code.
+
+Where no window can open, such as over SSH or in a cloud session, `/ranked` shows the terminal panel. There, `d` `w` `m` `l` switch the period, `b` lists the badges and `t` `c` `a` the ranking, Tab moves to the currency list, and Esc closes it.
+
+![The terminal panel, with the same figures drawn as text](docs/panel.png)
 
 Costs can be shown in the ten most traded currencies: USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD and SGD. The leaderboard shows each player's tokens and cost, and sorts by tokens, estimated cost, or active days (ties go to the longer streak).
 
@@ -103,7 +108,7 @@ This leaves out the `ranked` terminal command and automatic updates. To update, 
    claude plugin marketplace remove claude-ranked
    ```
 
-3. In your home folder, delete the `claude-ranked` folder, and `ranked` (`ranked.cmd` on Windows) from `.local/bin`.
+3. In your home folder, delete the `claude-ranked` folder, and `ranked` (`ranked.cmd` on Windows) from `.local/bin`, and `claude-ranked-app` from `.claude`.
 
 ## What the numbers mean
 
@@ -116,9 +121,10 @@ This leaves out the `ranked` terminal command and automatic updates. To update, 
 ## Privacy
 
 - Your stats are worked out on your computer. Until you join, no usage is sent anywhere.
-- Opening the panel downloads the leaderboard without sending anything about you, beyond the IP address any web request shows.
+- The window reads your usage from a file in your `.claude` folder, which stays on your computer.
+- Opening the window or panel downloads the leaderboard without sending anything about you, beyond the IP address any web request shows.
 - To open on the word `ranked`, the plugin compares each message you send with that one word, on your computer. It never stores or sends your messages.
-- Choosing a currency other than US dollars downloads the day's exchange rates from the European Central Bank (`www.ecb.europa.eu`), again without sending anything about you.
+- The window, or choosing a currency other than US dollars, downloads the day's exchange rates from the European Central Bank (`www.ecb.europa.eu`), again without sending anything about you.
 - Joining sends your nickname, a random computer id and, for each day, token counts and estimated cost. Your nickname, totals, active days and streak are public. Prompts, code, and file, project and model names are never sent.
 - `/ranked leave` deletes all of it.
 

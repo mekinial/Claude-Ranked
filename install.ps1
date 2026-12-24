@@ -36,8 +36,8 @@ function Install-ClaudeRanked {
     }
   }
 
-  # Adds a "ranked" command that opens the panel in a folder of its own: Claude Code asks whether
-  # to trust the user folder every time, and any other folder once.
+  # Adds a "ranked" command that opens the window. It runs in a folder of its own, away from
+  # any project's settings, and as a one-off: that kind of run asks nothing about trust.
   function Add-RankedCommand {
     $file = Join-Path $bin 'ranked.cmd'
     try {
@@ -47,10 +47,11 @@ function Install-ClaudeRanked {
         return $false
       }
       $lines = '@echo off',
-        'rem Opens Claude Ranked in Claude Code. Delete this file to remove the command.',
+        'rem Opens Claude Ranked in its own window. Delete this file to remove the command.',
         'setlocal',
+        'echo Opening Claude Ranked...',
         'if not exist "%USERPROFILE%\claude-ranked" mkdir "%USERPROFILE%\claude-ranked"',
-        'cd /d "%USERPROFILE%\claude-ranked" && call claude "/ranked"'
+        'cd /d "%USERPROFILE%\claude-ranked" && call claude -p "/ranked app" <nul'
       New-Item -ItemType Directory -Force $bin -ErrorAction Stop | Out-Null
       [IO.File]::WriteAllText($file, ($lines -join "`r`n") + "`r`n")
       Add-BinToPath
@@ -129,7 +130,6 @@ function Install-ClaudeRanked {
   Write-Host ''
   if (Add-RankedCommand) {
     Write-Host 'Done. To see your stats and rank, type "ranked" here, or in Claude Code.'
-    Write-Host 'The first time, Claude Code asks whether to trust its new "claude-ranked" folder.'
   } else {
     Write-Host 'Done. To see your stats and rank, type "ranked" in Claude Code.'
     Write-Host 'Start Claude Code in a project folder: in your user folder it asks for trust every time.'

@@ -10,6 +10,7 @@ import { summarize } from './ledger'
 import { chooseMoney, chosenMoney, CURRENCIES, currencyOf, US_DOLLARS } from './money'
 import { modelLabel } from './prices'
 import { scan } from './scan'
+import { openWindow, writeFigures } from './window'
 import type { Board, BoardRow, Currency, Period, Summary, View } from '../types'
 
 const PANE = 'ranked'
@@ -26,8 +27,9 @@ const money = atom({ plugin: 'ranked', key: 'money' } as const, US_DOLLARS, { sh
 const notice = atom({ plugin: 'ranked', key: 'notice' } as const, '', { shape: 'notice-1' })
 
 const USAGE = [
-  '/ranked                  open your stats and the leaderboard',
-  '/ranked text             print them instead',
+  '/ranked                  open your stats and the leaderboard in a window',
+  '/ranked panel            open them here in the terminal instead',
+  '/ranked text             print them',
   '/ranked currency <code>  show costs in another currency, such as SGD',
   '/ranked join <nickname>  join the leaderboard',
   '/ranked leave            leave it and delete your entry',
@@ -89,6 +91,8 @@ function refresh($: EngineInterface): Promise<void> {
       const days = await refreshStats($)
       // A scripted run has nobody to tell, so it leaves the news for the next session.
       if (lastBackground !== undefined) await celebrate($)
+      // The page keeps its older figures if these can't be written.
+      await writeFigures($, await read($, stats), days, await today($)).catch(() => {})
       const me = await account($)
       await update($, handle, () => me?.handle ?? '')
       if (me && isConnected()) await sync($, days)
@@ -167,6 +171,15 @@ async function openPane($: EngineInterface): Promise<boolean> {
   return isPlaced
 }
 
+/** Opens the window where the person is at this computer, not on their phone. */
+async function openApp($: EngineInterface): Promise<boolean> {
+  const surfaces = await $.session.surfaces()
+  if (surfaces.length === 0 || surfaces.includes('mobile') || !(await openWindow($))) return false
+  // The page is up already and picks the figures up when they are written.
+  void (running ?? Promise.resolve()).then(() => refresh($))
+  return true
+}
+
 /**
  * A stopped message goes back in the typing box. The pane gets the keyboard only
  * over an empty box, so this empties it first.
@@ -174,7 +187,7 @@ async function openPane($: EngineInterface): Promise<boolean> {
 async function openAfterDrop($: EngineInterface): Promise<void> {
   await $.clock.sleep(50)
   await $.prompt.fill({ text: '' })
-  if (!(await openPane($))) $.ui.toast('Type /ranked text to see your stats here.')
+  if (!(await openApp($)) && !(await openPane($))) $.ui.toast('Type /ranked text to see your stats here.')
 }
 
 /** Everything as text, for a session that draws no pane. */
@@ -194,7 +207,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'ranked',
       description: 'Your Claude Code usage, and how it ranks',
-      argumentHint: '[text | currency <code> | join <nickname> | leave | code | link <code>]',
+      argumentHint: '[panel | text | currency <code> | join <nickname> | leave | code | link <code>]',
     })
     // Keeps the record ahead of Claude Code's transcript clean-up.
     if (e.isInteractive) {
@@ -221,8 +234,18 @@ export const register: Register = on => {
     hasViewer = true
     switch (verb) {
       case '':
+        if (await openApp($)) return { text: 'Opened Claude Ranked in its own window. For the terminal panel, type /ranked panel.' }
         if (await openPane($)) return { text: 'Opened Claude Ranked.' }
         break
+      case 'panel':
+        if (await openPane($)) return { text: 'Opened Claude Ranked.' }
+        break
+      case 'app': {
+        // From the "ranked" terminal command, whose session ends with this answer.
+        if (!(await openWindow($))) break
+        await refresh($)
+        return { text: 'Opened Claude Ranked.' }
+      }
       case 'text':
         break
       case 'currency': {
