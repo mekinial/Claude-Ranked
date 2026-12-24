@@ -1,4 +1,5 @@
 import { CURRENCIES } from './money'
+import { badgesOf, levelGoal, levelOf, nextBadge } from './game'
 import { modelLabel } from './prices'
 import type { Board, BoardRow, Metric, Money, Period, Summary } from '../types'
 
@@ -64,6 +65,13 @@ export const report = (
   }
   const { streak, longestStreak, since, models } = stats.all
   lines.push('', `Streak: ${plural(streak, 'day')} (longest ${longestStreak}). Since ${since}.`)
+  const level = levelOf(stats.all.tokens)
+  const badges = badgesOf(stats.all)
+  const earned = badges.filter(one => one.isEarned)
+  const next = nextBadge(badges)
+  lines.push(`Level: ${level.name} (${levelGoal(stats.all.tokens, level)})`)
+  lines.push(`Badges: ${earned.length} of ${badges.length}${earned.length ? ` (${earned.map(one => one.name).join(', ')})` : ''}`)
+  if (next) lines.push(`Next badge: ${next.name}, for ${next.how}`)
   if (models[0]) lines.push(`Most used model: ${modelLabel(models[0].model)}`)
   lines.push(costNote(money))
 

@@ -41,7 +41,8 @@ type Rates = { date: string; perUsd: Record<Currency, number> }
 // The bank publishes once each working day.
 const KEEP = 6 * 3_600_000
 
-async function rates($: EngineInterface): Promise<Rates | undefined> {
+/** Every currency's rate, or undefined with none to be had. */
+export async function allRates($: EngineInterface): Promise<Rates | undefined> {
   const held = (await $.store.get('rates')) as (Rates & { fetchedAt: number }) | undefined
   const now = await $.clock.now()
   if (held && now - held.fetchedAt < KEEP) return held
@@ -63,7 +64,7 @@ export async function chosenMoney($: EngineInterface): Promise<Money> {
 
 async function moneyIn($: EngineInterface, code: Currency): Promise<Money | undefined> {
   if (code === 'USD') return US_DOLLARS
-  const table = await rates($)
+  const table = await allRates($)
   return table && { code, perUsd: table.perUsd[code], date: table.date }
 }
 

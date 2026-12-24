@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude Ranked</title>
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08090b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' file:; connect-src https://npmoqfrvbstomjzkmdvo.supabase.co; img-src data:">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14l-12 7L4 23V9z' fill='%232f6fd0'/%3E%3Cpath d='M16 2 28 9l-12 7L4 9z' fill='%23fff' opacity='.45'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#08090b;--card:#101115;--ink:#f1f2f4;--soft:#9da1aa;--line:#24262c;--hover:#17191e;--tier:#e2934f;--deep:color-mix(in oklab,var(--tier) 20%,var(--card));--glow:color-mix(in oklab,var(--tier) 45%,transparent);--mono:"Cascadia Code","SF Mono",ui-monospace,"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace}
+[data-tier=Silver]{--tier:#b3c3d9}
+[data-tier=Gold]{--tier:#f7c244}
+[data-tier=Platinum]{--tier:#3fe0cf}
+[data-tier=Diamond]{--tier:#5eb0ff}
+[data-tier=Master]{--tier:#b78cff}
+[data-tier=Grandmaster]{--tier:#ff6b86}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(#ffffff12 1px,transparent 1.5px) 0 0/22px 22px,var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:2px solid var(--tier);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-block:14px}
+header b{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:650;margin-right:auto}
+header svg{width:22px;height:22px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;color:var(--soft)}
+.seg button:hover{color:var(--ink)}
+.seg [aria-pressed=true]{background:var(--deep);color:var(--tier);font-weight:600;box-shadow:inset 0 0 0 1px var(--glow)}
+select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.hero{background:radial-gradient(90% 150% at 8% 20%,color-mix(in oklab,var(--tier) 30%,transparent),transparent 62%),var(--card);border:1px solid var(--glow);box-shadow:0 0 44px -14px var(--tier);border-radius:20px;position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 34px;align-items:center;padding:30px 36px}
+.hero>.ghost{position:absolute;right:-70px;top:-90px;width:440px;opacity:.07;pointer-events:none}
+.gem{width:156px;display:block;position:relative;filter:drop-shadow(0 0 22px var(--glow))}
+.hero p{color:var(--soft)}
+.hero>div{position:relative}
+.who1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hero #name{color:var(--ink);font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.vibe{border-radius:99px;padding:2px 11px;font-size:14px;color:var(--tier);background:var(--deep);box-shadow:inset 0 0 0 1px var(--glow)}
+.hero h1{font-size:52px;line-height:1.05;font-weight:750;letter-spacing:-.03em;margin:4px 0 16px;text-shadow:0 0 34px var(--glow)}
+.track{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.track i{height:14px;border-radius:3px;background:linear-gradient(90deg,var(--tier) var(--on),var(--line) 0)}
+.track i.full{box-shadow:0 0 9px -1px var(--glow)}
+.hero .xp{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:14px}
+.figs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.figs span{display:block;font-size:14px;color:var(--soft)}
+.figs strong{font:600 28px/1.3 var(--mono);letter-spacing:-.04em}
+.figs small{font-size:14px;color:var(--soft);margin-left:8px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
+.col{display:flex;flex-direction:column;gap:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:18px;font-weight:650;letter-spacing:-.01em}
+.head span,.note{color:var(--soft);font-size:14px}
+.seg.sm button{padding:4px 11px;font-size:14px}
+.rival{background:color-mix(in oklab,var(--tier) 14%,var(--card));border-radius:11px;padding:10px 14px;margin-bottom:10px;font-weight:550}
+.rival:empty{display:none}
+.rows{list-style:none;padding:0;transition:opacity .15s}
+.rows.old{opacity:.5}
+.rows li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:11px}
+.rows li:hover{background:var(--hover)}
+.rows .me{background:color-mix(in oklab,var(--tier) 13%,var(--card));box-shadow:inset 0 0 0 1px var(--glow)}
+.pos{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-variant-numeric:tabular-nums;color:var(--soft)}
+.p1{background:#f7c244;color:#3a2a00;box-shadow:0 0 14px -2px #f7c244}.p2{background:#bfc7d2;color:#252b33}.p3{background:#d0925c;color:#331a05}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-weight:600;overflow-wrap:anywhere}
+.who em{font-style:normal;font-weight:400;font-size:14px;color:var(--soft)}
+.score{text-align:right;font:600 15px/1.45 var(--mono)}
+.score em{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--soft)}
+.thin{height:5px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.thin i{display:block;height:100%;border-radius:5px;background:#5b5f69}
+.me .thin i,.use i{background:var(--tier)}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;text-align:center}
+.badge{border-radius:12px;padding:4px;outline-offset:0}
+.badge.on svg{filter:drop-shadow(0 0 7px var(--glow))}
+.badge svg{width:66px;display:block;margin:0 auto 6px}
+.badge b{display:block;font-size:14px;font-weight:600;line-height:1.25}
+.badge span{font-size:13px;color:var(--soft)}
+.use{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.use .thin{height:8px;margin:0}
+.use span:nth-child(3n){text-align:right;font:600 14px var(--mono)}
+.wide{margin-top:16px}
+.cols{display:flex;gap:2px;height:170px;align-items:flex-end;border-bottom:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.cols div{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:4px}
+.cols div:hover{background:var(--hover)}
+.cols i{width:78%;max-width:24px;background:linear-gradient(var(--tier),color-mix(in oklab,var(--tier) 45%,var(--card)));border-radius:4px 4px 0 0}
+.axis{display:flex;gap:2px;color:var(--soft);font-size:13px;margin-top:6px}
+.axis span{flex:1;text-align:center;white-space:nowrap}
+.plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
+.ticks{display:flex;flex-direction:column;justify-content:space-between;height:170px;color:var(--soft);font-size:13px;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(0,1fr);gap:3px}
+.cal i{aspect-ratio:1;border-radius:3px;background:var(--line);max-height:26px;width:100%}
+.cal i:hover{outline:2px solid var(--soft)}
+.key{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:10px;color:var(--soft);font-size:13px}
+.key i{width:12px;height:12px;border-radius:3px}
+.tip{position:fixed;z-index:9;pointer-events:none;background:#23252b;color:var(--soft);box-shadow:0 0 0 1px #3a3d45,0 8px 24px #000a;border-radius:8px;padding:7px 11px;font-size:13px;max-width:240px;opacity:0;transition:opacity .1s}
+.tip b{display:block;font-size:15px;color:var(--ink)}
+details{margin-top:12px;color:var(--soft);font-size:14px}
+summary{cursor:pointer;width:max-content}
+table{border-collapse:collapse;margin-top:8px;width:100%;max-width:460px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+td:first-child,th:first-child{text-align:left}
+code{background:var(--line);border-radius:6px;padding:2px 7px;font:14px var(--mono)}
+footer{color:var(--soft);font-size:14px;padding:18px 0 30px}
+footer p+p{margin-top:2px}
+[hidden]{display:none!important}
+#wait{display:grid;place-items:center;height:60vh;font-size:18px;color:var(--soft)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.wrap{padding:0 16px}.hero{grid-template-columns:minmax(0,1fr);padding:24px 22px}.gem{width:112px}.hero h1{font-size:42px}.track{gap:3px}.figs strong{font-size:23px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:6px 11px}.badge svg{width:56px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <b><svg viewBox="0 0 100 112"><use href="#gem"/></svg>Claude Ranked</b>
+    <div class="seg" id="periods" role="group" aria-label="Period"></div>
+    <select id="currency" aria-label="Currency"></select>
+  </header>
+  <p id="wait">Reading your usage…</p>
+  <main id="app" hidden>
+    <section class="hero">
+      <svg class="ghost" viewBox="0 0 100 112" aria-hidden="true"><use href="#gem"/></svg>
+      <svg class="gem" viewBox="0 0 100 112" aria-hidden="true"><use href="#gem"/></svg>
+      <div>
+        <div class="who1"><p id="name"></p><span class="vibe" id="vibe"></span></div>
+        <h1 id="level"></h1>
+        <div class="track" id="track" aria-hidden="true"></div>
+        <p class="xp"><span id="goal"></span><span id="part"></span></p>
+      </div>
+      <div class="figs" id="figs"></div>
+    </section>
+    <div class="grid">
+      <section class="card">
+        <div class="head"><h2>Leaderboard</h2><div class="seg sm" id="metrics" role="group" aria-label="Rank by"></div></div>
+        <div class="rival" id="rival"></div>
+        <ol class="rows" id="rows"></ol>
+        <p class="note" id="boardNote"></p>
+      </section>
+      <div class="col">
+        <section class="card"><div class="head"><h2>Badges</h2><span id="earned"></span></div><div class="badges" id="badges"></div></section>
+        <section class="card"><div class="head"><h2>Models</h2><span id="usePeriod"></span></div><div class="use" id="models"></div></section>
+      </div>
+    </div>
+    <section class="card wide">
+      <div class="head"><h2 id="chartTitle"></h2><span id="chartNote"></span></div>
+      <div class="plot"><div class="ticks" id="ticks"></div><div><div class="cols" id="cols"></div><div class="axis" id="axis"></div></div></div>
+      <details><summary>Show as a table</summary><table><thead><tr><th>When</th><th>Tokens</th><th>Cost</th></tr></thead><tbody id="table"></tbody></table></details>
+    </section>
+    <section class="card wide">
+      <div class="head"><h2>Activity</h2><span id="streakNote"></span></div>
+      <div class="cal" id="cal"></div>
+      <div class="key">Less <i></i><i></i><i></i><i></i><i></i> More</div>
+    </section>
+    <footer><p id="updated"></p><p id="costNote"></p></footer>
+  </main>
+</div>
+<div class="tip" id="tip" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="gem">
+  <path d="M50 2 97 29v54L50 110 3 83V29z" fill="var(--tier)"/>
+  <path d="M50 2 97 29 50 56 3 29z" fill="#fff" opacity=".5"/>
+  <path d="M3 29 50 56v54L3 83z" fill="#fff" opacity=".18"/>
+  <path d="M97 29 50 56v54l47-27z" fill="#000" opacity=".2"/>
+  <path d="M50 24 78 40v32L50 88 22 72V40z" fill="#fff" opacity=".3"/>
+  <path d="M50 24 78 40 50 56 22 40z" fill="#fff" opacity=".55"/>
+</g></defs></svg>
+<script>
+{
+const $ = id => document.getElementById(id)
+// Names come from other people, so text is only ever set as text.
+const el = (tag, props = {}, ...kids) => {
+  const { style, ...rest } = props
+  const node = Object.assign(document.createElement(tag), rest)
+  Object.assign(node.style, style)
+  node.append(...kids.filter(kid => kid !== '' && kid != null && kid !== false))
+  return node
+}
+const held = key => { try { return localStorage.getItem(key) } catch { return null } }
+const hold = (key, value) => { try { localStorage.setItem(key, value) } catch {} }
+
+const PERIODS = [['day', 'Today', 'today'], ['week', 'Week', 'this week'], ['month', 'Month', 'this month'], ['all', 'Lifetime', 'lifetime']]
+const METRICS = [['tokens', 'Tokens'], ['cost', 'Cost'], ['days', 'Active days']]
+const MARKS = { 'streak-7': '7', 'streak-30': '30', 'streak-100': '100', 'days-25': '25', 'days-100': '100', 'days-365': '365', 'models-3': '3', 'cache-90': '90%', 'tokens-1b': '1B' }
+// The mood beside the name, by days in a row.
+const VIBES = [[100, 'Unstoppable'], [30, 'Locked in'], [7, 'In the flow'], [2, 'Warming up'], [1, 'Just started'], [0, 'Touching grass']]
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+
+let data
+let period = held('period') ?? 'day'
+let metric = held('metric') ?? 'tokens'
+let code = held('currency')
+let board
+let asked = 0
+let opened = Date.now()
+
+const tokens = n => {
+  if (n < 1000) return String(Math.round(n))
+  for (const [size, unit] of [[1e3, 'K'], [1e6, 'M'], [1e9, 'B']]) if (n < size * 999.95 || unit === 'B') return (n / size).toFixed(1) + unit
+}
+const cost = micros => {
+  const amount = micros / 1e6 * (data.rates?.perUsd[code] ?? 1)
+  const { sign } = data.currencies.find(one => one.code === code)
+  return sign + (amount >= 1000 || code === 'JPY' ? Math.round(amount).toLocaleString('en-US') : amount.toFixed(2))
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+const weekday = day => (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7
+const short = day => `${MONTHS[day.slice(5, 7) - 1]} ${+day.slice(8)}`
+const levelOf = n => data.levels.findLast(one => n >= one.from) ?? data.levels[0]
+const tierOf = level => level.name.split(' ')[0]
+
+const seg = (id, list, now, pick) => $(id).replaceChildren(...list.map(([value, label]) => {
+  const button = el('button', { type: 'button', textContent: label, onclick: () => pick(value) })
+  button.setAttribute('aria-pressed', value === now)
+  return button
+}))
+
+const tip = $('tip')
+const hint = (node, value, label) => {
+  node.tabIndex = 0
+  node.setAttribute('role', 'img')
+  node.setAttribute('aria-label', `${label}: ${value}`)
+  const show = () => {
+    tip.replaceChildren(el('b', { textContent: value }), label)
+    const at = node.getBoundingClientRect()
+    tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, at.left + at.width / 2 - tip.offsetWidth / 2)) + 'px'
+    tip.style.top = (at.top > tip.offsetHeight + 12 ? at.top - tip.offsetHeight - 8 : at.bottom + 8) + 'px'
+    tip.style.opacity = 1
+  }
+  node.onpointerenter = node.onfocus = show
+  node.onpointerleave = node.onblur = () => (tip.style.opacity = 0)
+  return node
+}
+
+function drawHero() {
+  const { all } = data.stats
+  const mine = data.stats[period]
+  const level = levelOf(all.tokens)
+  const next = data.levels[data.levels.indexOf(level) + 1]
+  const me = board?.rows.find(row => row.handle === data.handle)
+  document.documentElement.dataset.tier = tierOf(level)
+  $('name').textContent = data.handle || 'Your level'
+  $('level').textContent = level.name
+  const part = next ? (all.tokens - level.from) / (next.from - level.from) : 1
+  $('vibe').textContent = VIBES.find(([days]) => all.streak >= days)[1]
+  $('track').replaceChildren(...Array.from({ length: 30 }, (_, i) => {
+    const on = Math.max(0, Math.min(1, part * 30 - i))
+    const cell = el('i', { className: on === 1 ? 'full' : '' })
+    cell.style.setProperty('--on', `${on * 100}%`)
+    return cell
+  }))
+  $('part').textContent = `${Math.floor(part * 100)}%`
+  $('goal').textContent = next ? `${tokens(next.from - all.tokens)} tokens to ${next.name}` : 'Top level reached'
+  const fig = (label, value, note) => el('div', {}, el('span', { textContent: label }), el('strong', { textContent: value }), note && el('small', { textContent: note }))
+  $('figs').replaceChildren(
+    fig('Tokens', tokens(mine.tokens)),
+    fig('Cost', cost(mine.costMicros)),
+    fig('Streak', plural(all.streak, 'day'), all.longestStreak > all.streak ? `best ${all.longestStreak}` : ''),
+    fig('Rank', me ? `#${me.rank}` : '–', me ? `of ${board.players}` : ''),
+  )
+}
+
+function drawBoard() {
+  const rows = board?.rows ?? []
+  const score = row => metric === 'tokens' ? row.tokens : metric === 'cost' ? row.cost_micros : row.active_days
+  const say = n => metric === 'tokens' ? `${tokens(n)} tokens` : metric === 'cost' ? cost(n) : plural(n, 'active day')
+  const best = Math.max(1, ...rows.map(score))
+  const at = rows.findIndex(row => row.handle === data.handle)
+  const other = rows[at === 0 ? 1 : at - 1]
+  const by = other && at >= 0 ? Math.abs(score(rows[at]) - score(other)) : 0
+  $('rival').textContent = at < 0 ? '' : !other ? 'You’re the only one here so far. Invite someone to compete with.'
+    : by === 0 ? `Level with ${other.handle}` : at === 0 ? `You lead ${other.handle} by ${say(by)}. Don’t stop now.` : `${say(by)} behind ${other.handle}. Keep shipping.`
+  $('rows').replaceChildren(...rows.map(row => {
+    const isMe = row.handle === data.handle
+    const main = metric === 'days' ? plural(row.active_days, 'day') : metric === 'cost' ? cost(row.cost_micros) : tokens(row.tokens)
+    const under = metric === 'tokens' ? cost(row.cost_micros) : tokens(row.tokens)
+    return el('li', { className: isMe ? 'me' : '' },
+      el('span', { className: `pos p${row.rank}`, textContent: row.rank }),
+      el('div', {},
+        el('div', { className: 'who' }, row.handle, el('em', { textContent: [isMe && 'you', period === 'all' && levelOf(row.tokens).name, row.streak > 1 && `${row.streak}-day streak`].filter(Boolean).join(' · ') })),
+        el('div', { className: 'thin' }, el('i', { style: { width: score(row) / best * 100 + '%' } }))),
+      el('div', { className: 'score' }, main, el('em', { textContent: under })))
+  }))
+  const note = $('boardNote')
+  note.replaceChildren(...(board?.problem ? ['Couldn’t reach the leaderboard. Trying again soon.']
+    : !board ? ['Loading…']
+    : rows.length === 0 ? ['Nobody has used Claude Code in this period yet.'] : []))
+  if (data.handle && at < 0 && rows.length >= 100) note.append('You’re below the top 100 here.')
+  if (!data.handle) note.append(el('p', { style: { marginTop: '10px' } }, 'Want to be on it? In Claude Code, type ', el('code', { textContent: '/ranked join yourname' }), '. Your nickname, totals, active days and streak become public.'))
+}
+
+function drawBadges() {
+  $('earned').textContent = `${data.badges.filter(one => one.isEarned).length} of ${data.badges.length}`
+  $('badges').replaceChildren(...data.badges.map(one => {
+    const art = el('div')
+    const reach = 2 * Math.PI * 29
+    const isLong = MARKS[one.id].length > 2
+    // Only fixed text and numbers go in here.
+    art.innerHTML = `<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="${one.isEarned ? 'var(--deep)' : 'none'}" stroke="var(--line)" stroke-width="5"/><circle cx="33" cy="33" r="29" fill="none" stroke="var(--tier)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${one.part > 0 ? one.part * reach : 0} ${reach}" ${one.part > 0 ? '' : 'visibility="hidden"'} transform="rotate(-90 33 33)"/><text x="33" y="33" dy=".35em" text-anchor="middle" font-size="${isLong ? 16 : 20}" font-weight="700" fill="${one.isEarned ? 'var(--ink)' : 'var(--soft)'}">${MARKS[one.id]}</text></svg>`
+    return hint(el('div', { className: one.isEarned ? 'badge on' : 'badge' }, art.firstChild, el('b', { textContent: one.name }), el('span', { textContent: one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}%` })), one.isEarned ? 'Earned' : `${Math.floor(one.part * 100)}% there`, `${one.name}: ${one.how}`)
+  }))
+}
+
+/** The chart's columns: days of the week or month, or the last 12 months. */
+function spans() {
+  const { today, daily } = data
+  const sum = (label, name, days) => days.reduce((to, day) => {
+    const [n, c] = daily[day] ?? [0, 0]
+    return { ...to, tokens: to.tokens + n, cost: to.cost + c }
+  }, { label, name, tokens: 0, cost: 0 })
+  if (period === 'day') return Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map(day => sum(short(day), short(day), [day]))
+  if (period === 'week') return Array.from({ length: 7 }, (_, i) => addDays(today, i - weekday(today))).map((day, i) => sum('Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i], short(day), [day]))
+  if (period === 'month') {
+    const last = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7), 0)).getUTCDate()
+    return Array.from({ length: last }, (_, i) => `${today.slice(0, 8)}${String(i + 1).padStart(2, '0')}`).map((day, i) => sum(String(i + 1), short(day), [day]))
+  }
+  const list = []
+  for (let i = 11; i >= 0; i--) {
+    const month = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - i, 1)).toISOString().slice(0, 7)
+    list.push(sum(MONTHS[month.slice(5) - 1], `${MONTHS[month.slice(5) - 1]} ${month.slice(0, 4)}`, Object.keys(daily).filter(day => day.startsWith(month))))
+  }
+  return list
+}
+
+const roundUp = n => {
+  const size = 10 ** Math.floor(Math.log10(Math.max(1, n)))
+  return [1, 2, 4, 5, 6, 8, 10].map(k => k * size).find(top => top >= n)
+}
+
+function drawChart() {
+  const list = spans()
+  const top = roundUp(Math.max(...list.map(one => one.tokens), 1000))
+  $('chartTitle').textContent = { day: 'Last 14 days', week: 'This week', month: 'This month', all: 'Last 12 months' }[period]
+  $('chartNote').textContent = 'Tokens'
+  const tick = n => tokens(n).replace('.0', '')
+  $('ticks').replaceChildren(...[top, top / 2, 0].map(n => el('span', { textContent: tick(n) })))
+  $('cols').replaceChildren(...list.map(one => hint(el('div', {}, el('i', { style: { height: one.tokens / top * 100 + '%', minHeight: one.tokens ? '2px' : 0 } })), `${tokens(one.tokens)} tokens`, `${one.name}, ${cost(one.cost)}`)))
+  const every = Math.ceil(list.length / Math.max(4, Math.floor($('cols').clientWidth / 58)))
+  $('axis').replaceChildren(...list.map((one, i) => el('span', { textContent: i % every ? '' : one.label })))
+  $('table').replaceChildren(...list.filter(one => one.tokens).map(one => el('tr', {}, ...[one.name, tokens(one.tokens), cost(one.cost)].map(text => el('td', { textContent: text })))))
+}
+
+const shade = part => part === 0 ? '' : `color-mix(in oklab, var(--tier) ${[30, 52, 76, 100][Math.min(3, Math.floor(part * 4))]}%, var(--card))`
+
+function drawCalendar() {
+  const weeks = innerWidth < 620 ? 18 : innerWidth < 900 ? 34 : 52
+  const first = addDays(data.today, -weekday(data.today) - (weeks - 1) * 7)
+  const days = []
+  for (let day = first; day <= data.today; day = addDays(day, 1)) days.push(day)
+  const most = Math.max(1, ...days.map(day => data.daily[day]?.[0] ?? 0))
+  $('cal').replaceChildren(...days.map(day => {
+    const used = data.daily[day]
+    const node = el('i', { style: { background: used ? shade(Math.max(.01, used[0] / most)) : '' } })
+    return hint(node, used ? (used[0] ? `${tokens(used[0])} tokens` : 'Active') : 'No use', short(day))
+  }))
+  // One Tab stop per day would be hundreds: the table above has the numbers.
+  for (const node of $('cal').children) node.tabIndex = -1
+  document.querySelectorAll('.key i').forEach((node, i) => (node.style.background = i ? shade(i / 4 - .1) : 'var(--line)'))
+  $('streakNote').textContent = `${plural(data.stats.all.activeDays, 'active day')} · longest streak ${plural(data.stats.all.longestStreak, 'day')}`
+}
+
+function drawModels() {
+  const { models } = data.stats[period]
+  const most = Math.max(1, ...models.map(one => one.tokens))
+  $('usePeriod').textContent = PERIODS.find(one => one[0] === period)[2]
+  $('models').replaceChildren(...(models.length ? models.slice(0, 5).flatMap(one => [
+    el('span', { textContent: one.label }),
+    el('div', { className: 'thin' }, el('i', { style: { width: one.tokens / most * 100 + '%' } })),
+    el('span', { textContent: tokens(one.tokens) }),
+  ]) : [el('p', { className: 'note', style: { gridColumn: '1/-1' }, textContent: 'Nothing used in this period yet.' })]))
+}
+
+function drawNotes() {
+  const minutes = Math.floor((Date.now() - data.at) / 6e4)
+  $('updated').textContent = `Your numbers were updated ${minutes < 1 ? 'just now' : minutes < 60 ? `${plural(minutes, 'minute')} ago` : `on ${new Date(data.at).toLocaleString()}`}. They update while you use Claude Code.`
+  $('costNote').textContent = 'Cost is an estimate at API list prices, not your bill.' + (code === 'USD' ? '' : ` In ${code} at the European Central Bank’s rate of ${data.rates.date}.`)
+}
+
+function draw() {
+  if (!data?.stats) return
+  const offered = data.currencies.filter(one => one.code === 'USD' || data.rates)
+  if (!offered.some(one => one.code === code)) code = offered.some(one => one.code === data.currency) ? data.currency : 'USD'
+  $('wait').hidden = true
+  $('app').hidden = false
+  seg('periods', PERIODS, period, setPeriod)
+  seg('metrics', METRICS, metric, value => { metric = value; hold('metric', value); board = undefined; draw(); load() })
+  $('currency').replaceChildren(...offered.map(one => el('option', { value: one.code, textContent: `${one.code} · ${one.name}` })))
+  $('currency').value = code
+  for (const part of [drawHero, drawBoard, drawBadges, drawModels, drawChart, drawCalendar, drawNotes]) part()
+}
+
+function setPeriod(value) {
+  period = value
+  hold('period', value)
+  board = undefined
+  draw()
+  load()
+}
+
+async function load() {
+  if (!data?.backend.url) return
+  const mine = ++asked
+  $('rows').classList.add('old')
+  let fresh
+  try {
+    const answer = await fetch(`${data.backend.url}/rest/v1/rpc/ranked_board`, {
+      method: 'POST',
+      headers: { apikey: data.backend.key, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_period: period, p_metric: metric, p_today: data.today, p_token: null, p_limit: 100 }),
+    })
+    if (!answer.ok) throw new Error(answer.status)
+    const rows = await answer.json()
+    fresh = { rows, players: rows[0]?.players ?? 0 }
+  } catch {
+    fresh = { rows: board?.rows ?? [], players: board?.players ?? 0, problem: true }
+  }
+  if (mine !== asked) return
+  board = fresh
+  $('rows').classList.remove('old')
+  drawHero()
+  drawBoard()
+}
+
+// The plugin writes data.js beside this page, and again whenever it has news.
+window.onRanked = fresh => {
+  if (data && fresh.at === data.at) return drawNotes()
+  data = fresh
+  if (!data.stats) return
+  draw()
+  load()
+}
+const reread = () => {
+  const script = el('script', { src: `data.js?${Date.now()}` })
+  script.onload = script.onerror = () => script.remove()
+  document.head.append(script)
+}
+const again = () => {
+  if (!document.hidden) reread()
+  setTimeout(again, Date.now() - opened < 9e4 ? 3000 : 3e4)
+}
+again()
+setInterval(() => document.hidden || load(), 6e4)
+$('currency').onchange = () => { code = $('currency').value; hold('currency', code); draw() }
+addEventListener('keydown', e => {
+  const at = 'dwml'.indexOf(e.key)
+  if (at >= 0 && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'SELECT') setPeriod(PERIODS[at][0])
+})
+let width = innerWidth
+addEventListener('resize', () => { if (Math.abs(innerWidth - width) > 20 && data?.stats) { width = innerWidth; drawChart(); drawCalendar() } })
+}
+</script>
+</body>
+</html>

@@ -24,8 +24,8 @@ turn_on_updates() {
   fi
 }
 
-# Adds a "ranked" command that opens the panel in a folder of its own: Claude Code asks whether
-# to trust the home folder every time, and any other folder once.
+# Adds a "ranked" command that opens the window. It runs in a folder of its own, away from
+# any project's settings, and as a one-off: that kind of run asks nothing about trust.
 add_command() {
   local file="$HOME/.local/bin/ranked"
   [[ ":$1:" == *":$HOME/.local/bin:"* ]] || return 1
@@ -36,8 +36,9 @@ add_command() {
   fi
   mkdir -p "$HOME/.local/bin" && cat >"$file" <<'COMMAND' && chmod +x "$file"
 #!/bin/sh
-# Opens Claude Ranked in Claude Code. Delete this file to remove the command.
-mkdir -p "$HOME/claude-ranked" && cd "$HOME/claude-ranked" && exec claude "/ranked"
+# Opens Claude Ranked in its own window. Delete this file to remove the command.
+echo 'Opening Claude Ranked...'
+mkdir -p "$HOME/claude-ranked" && cd "$HOME/claude-ranked" && exec claude -p "/ranked app" </dev/null
 COMMAND
 }
 
@@ -99,7 +100,6 @@ main() {
   echo
   if add_command "$path"; then
     echo 'Done. To see your stats and rank, type "ranked" here, or in Claude Code.'
-    echo 'The first time, Claude Code asks whether to trust its new "claude-ranked" folder.'
   else
     echo 'Done. To see your stats and rank, type "ranked" in Claude Code.'
     echo 'Start Claude Code in a project folder: in your home folder it asks for trust every time.'
