@@ -6,7 +6,8 @@
     {
       "name": "ranked",
       "source": "./plugin",
-      "description": "Your Claude Code usage by day, week, month and lifetime, with an opt-in global leaderboard."
+      "description": "See your Claude Code usage, level up, and rank against other players: tokens, cost, streaks, badges and an opt-in leaderboard.",
+  "keywords": ["usage", "tokens", "cost", "stats", "leaderboard", "streaks", "badges", "gamification", "vibe-coding"]
     }
   ]
 }

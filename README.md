@@ -1,12 +1,20 @@
 # Claude Ranked
 
-A Claude Code plugin that shows how much you use Claude Code (today, this week, this month and lifetime) and, if you choose to join, how you rank against everyone else.
+**See your Claude Code usage, level up, and rank against other players.**
+
+A free Claude Code plugin that tracks your tokens, cost and streaks for today, this week, this month and lifetime, and turns them into levels, badges and a live leaderboard. Type `ranked` and it opens in its own window.
 
 ![The Claude Ranked window: your level, tokens, cost, streak and rank, with the leaderboard and badges below](docs/app.png)
 
 *Sample data: the players and numbers are made up.*
 
-Unofficial: not made or endorsed by Anthropic.
+- **Usage stats:** tokens, estimated cost, models and a year of activity, in ten currencies.
+- **Levels:** climb from Bronze to Grandmaster as your lifetime tokens grow.
+- **Badges:** nine to earn, mostly for streaks and good habits.
+- **Leaderboard:** optional. Join with a nickname, or keep your stats to yourself.
+- **Private:** the plugin never sends your prompts, code or file names anywhere, and its tracking uses none of your plan.
+
+One line installs it on [Windows, macOS or Linux](#install). Unofficial: not made or endorsed by Anthropic.
 
 ## Install
 
