@@ -10,7 +10,7 @@ import { summarize } from './ledger'
 import { chooseMoney, chosenMoney, CURRENCIES, currencyOf, US_DOLLARS } from './money'
 import { modelLabel } from './prices'
 import { scan } from './scan'
-import { openWindow, writeFigures } from './window'
+import { openWindow, prepareWindow, writeFigures } from './window'
 import type { Board, BoardRow, Currency, Period, Summary, View } from '../types'
 
 const PANE = 'ranked'
@@ -91,8 +91,7 @@ function refresh($: EngineInterface): Promise<void> {
       const days = await refreshStats($)
       // A scripted run has nobody to tell, so it leaves the news for the next session.
       if (lastBackground !== undefined) await celebrate($)
-      // The page keeps its older figures if these can't be written.
-      await writeFigures($, await read($, stats), days, await today($)).catch(() => {})
+      const problem = await writeFigures($, await read($, stats), days, await today($)).then(() => '', reason)
       const me = await account($)
       await update($, handle, () => me?.handle ?? '')
       if (me && isConnected()) await sync($, days)
@@ -101,7 +100,7 @@ function refresh($: EngineInterface): Promise<void> {
         await update($, money, () => chosen)
         await refreshBoard($)
       }
-      await update($, notice, () => '')
+      await update($, notice, () => problem)
     } catch (error) {
       await update($, notice, () => reason(error))
     } finally {
@@ -174,10 +173,12 @@ async function openPane($: EngineInterface): Promise<boolean> {
 /** Opens the window where the person is at this computer, not on their phone. */
 async function openApp($: EngineInterface): Promise<boolean> {
   const surfaces = await $.session.surfaces()
-  if (surfaces.length === 0 || surfaces.includes('mobile') || !(await openWindow($))) return false
-  // The page is up already and picks the figures up when they are written.
+  if (surfaces.length === 0 || surfaces.includes('mobile')) return false
+  const commands = await prepareWindow($)
+  if (commands.length === 0) return false
+  // The page picks the figures up whenever they are written.
   void (running ?? Promise.resolve()).then(() => refresh($))
-  return true
+  return openWindow($, commands)
 }
 
 /**
@@ -242,9 +243,11 @@ export const register: Register = on => {
         break
       case 'app': {
         // From the "ranked" terminal command, whose session ends with this answer.
-        if (!(await openWindow($))) break
-        await refresh($)
-        return { text: 'Opened Claude Ranked.' }
+        const commands = await prepareWindow($)
+        if (commands.length === 0) break
+        const [isOpen] = await Promise.all([openWindow($, commands), refresh($)])
+        if (!isOpen) break
+        return { text: `Opened Claude Ranked. ${await read($, notice)}`.trim() }
       }
       case 'text':
         break
@@ -255,6 +258,7 @@ export const register: Register = on => {
         return { text: `Choose a currency, such as /ranked currency SGD:\n${codes}` }
       }
       case 'join':
+        if (!value && (await account($))) return { text: await joinAs($, value) }
         if (!value) return { text: `Choose a nickname: /ranked join <nickname>\n${JOIN_TERMS}` }
         return { text: await joinAs($, value) }
       case 'leave':

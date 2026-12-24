@@ -84,24 +84,37 @@ export const openers = (platform: string | undefined, url: string): string[][] =
   return platform === 'linux' ? [['sh', '-c', LINUX, 'sh', url]] : []
 }
 
-/** Opens the page in a window, or says that this computer has no screen for one. */
-export async function openWindow($: EngineInterface): Promise<boolean> {
+/** Puts the page in place and gives the ways to open it: none without a screen here. */
+export async function prepareWindow($: EngineInterface): Promise<string[][]> {
   try {
     const { platform, isHosted, isWorkspaceRemote } = await $.session.info()
-    if (isHosted || isWorkspaceRemote || (await $.env.get('SSH_CONNECTION'))) return false
-    if (platform === 'linux' && !(await $.env.get('DISPLAY')) && !(await $.env.get('WAYLAND_DISPLAY'))) return false
+    if (isHosted || isWorkspaceRemote || (await $.env.get('SSH_CONNECTION'))) return []
+    if (platform === 'linux' && !(await $.env.get('DISPLAY')) && !(await $.env.get('WAYLAND_DISPLAY'))) return []
     const to = await folder($)
     const url = fileUrl(`${to}/index.html`)
     const commands = openers(platform, url)
-    if (commands.length === 0) return false
+    if (commands.length === 0) return []
     await $.fs.write(`${to}/index.html`, await $.fs.read(`${$.plugin.root}/app/index.html`))
     await $.store.set('app', true)
-    for (const argv of commands) {
-      const { exitCode } = await $.process.run(argv, { timeoutMs: 20_000 })
-      if (exitCode === 0) return true
-    }
+    return commands
   } catch {
     // No window here; the caller has another way to show the figures.
+    return []
+  }
+}
+
+/**
+ * Opens the window with the first command that works. A browser can hold its
+ * command open, so nothing the page needs may wait for this.
+ */
+export async function openWindow($: EngineInterface, commands: string[][]): Promise<boolean> {
+  for (const argv of commands) {
+    try {
+      const { exitCode } = await $.process.run(argv, { timeoutMs: 12_000 })
+      if (exitCode === 0) return true
+    } catch {
+      // Not on this computer; the next may be.
+    }
   }
   return false
 }

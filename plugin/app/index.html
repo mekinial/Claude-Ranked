@@ -106,7 +106,7 @@ code{background:var(--line);border-radius:6px;padding:2px 7px;font:14px var(--mo
 footer{color:var(--soft);font-size:14px;padding:18px 0 30px}
 footer p+p{margin-top:2px}
 [hidden]{display:none!important}
-#wait{display:grid;place-items:center;height:60vh;font-size:18px;color:var(--soft)}
+#wait{text-align:center;display:grid;place-items:center;height:60vh;font-size:18px;color:var(--soft)}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.wrap{padding:0 16px}.hero{grid-template-columns:minmax(0,1fr);padding:24px 22px}.gem{width:112px}.hero h1{font-size:42px}.track{gap:3px}.figs strong{font-size:23px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.seg button{padding:6px 11px}.badge svg{width:56px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -116,8 +116,8 @@ footer p+p{margin-top:2px}
 <div class="wrap">
   <header>
     <b><svg viewBox="0 0 100 112"><use href="#gem"/></svg>Claude Ranked</b>
-    <div class="seg" id="periods" role="group" aria-label="Period"></div>
-    <select id="currency" aria-label="Currency"></select>
+    <div class="seg" hidden id="periods" role="group" aria-label="Period"></div>
+    <select hidden id="currency" aria-label="Currency"></select>
   </header>
   <p id="wait">Reading your usage…</p>
   <main id="app" hidden>
@@ -383,6 +383,7 @@ function draw() {
   const offered = data.currencies.filter(one => one.code === 'USD' || data.rates)
   if (!offered.some(one => one.code === code)) code = offered.some(one => one.code === data.currency) ? data.currency : 'USD'
   $('wait').hidden = true
+  $('periods').hidden = $('currency').hidden = false
   $('app').hidden = false
   seg('periods', PERIODS, period, setPeriod)
   seg('metrics', METRICS, metric, value => { metric = value; hold('metric', value); board = undefined; draw(); load() })
@@ -441,6 +442,7 @@ const again = () => {
   setTimeout(again, Date.now() - opened < 9e4 ? 3000 : 3e4)
 }
 again()
+setTimeout(() => { if (!data?.stats) $('wait').textContent = 'Still no numbers. In Claude Code, type /ranked text to see what’s wrong.' }, 6e4)
 setInterval(() => document.hidden || load(), 6e4)
 $('currency').onchange = () => { code = $('currency').value; hold('currency', code); draw() }
 addEventListener('keydown', e => {
